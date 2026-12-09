@@ -1,0 +1,28 @@
+from datetime import datetime
+from ninja import Schema
+
+
+class TafsirSourceSchema(Schema):
+    id: int
+    slug: str
+    name: str
+    author: str
+    language: str
+    source_url: str
+
+
+class TafsirEntrySchema(Schema):
+    id: int
+    source: TafsirSourceSchema
+    group_key: str
+    source_arabic: str
+    ayah_keys: list[str]
+    created_at: datetime
+    updated_at: datetime
+
+    @staticmethod
+    def resolve_ayah_keys(obj):
+        return [
+            link.ayah.verse_key
+            for link in obj.ayah_links.all()
+        ]
