@@ -1,0 +1,171 @@
+from django.test import TestCase
+
+from apps.quran.models import Surah, Ayah
+from apps.tafsir.models import (
+    TafsirSource,
+    TafsirEntry,
+    TafsirEntryAyah,
+)
+
+
+class ContentAPITests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        surah = Surah.objects.create(
+            number=1,
+            name_arabic="Test Surah",
+            name_english="Test Surah",
+            ayah_count=7,
+        )
+
+        ayah1 = Ayah.objects.create(
+            surah=surah,
+            number=1,
+            arabic_text="Test text 1",
+        )
+
+        ayah2 = Ayah.objects.create(
+            surah=surah,
+            number=2,
+            arabic_text="Test text 2",
+        )
+
+        source = TafsirSource.objects.create(
+            slug="test-tafsir",
+            name="Test Tafsir",
+        )
+
+        cls.entry = TafsirEntry.objects.create(
+            source=source,
+            group_key="1:1-2",
+            source_arabic="Test Tafsir passage",
+        )
+
+        TafsirEntryAyah.objects.create(
+            entry=cls.entry,
+            ayah=ayah1,
+            position=1,
+        )
+
+        TafsirEntryAyah.objects.create(
+            entry=cls.entry,
+            ayah=ayah2,
+            position=2,
+        )
+
+    def test_health(self):
+        response = self.client.get("/api/v1/health")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "ok")
+
+    def test_list_surahs(self):
+        response = self.client.get(
+            "/api/v1/quran/surahs"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()), 1)
+
+    def test_get_surah(self):
+        response = self.client.get(
+            "/api/v1/quran/surahs/1"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["number"], 1)
+
+    def test_list_surah_ayahs(self):
+        response = self.client.get(
+            "/api/v1/quran/surahs/1/ayahs"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()), 2)
+
+    def test_get_ayah(self):
+        response = self.client.get(
+            "/api/v1/quran/ayah/1/1"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["verse_key"],
+            "1:1",
+        )
+
+    def test_missing_ayah(self):
+        response = self.client.get(
+            "/api/v1/quran/ayah/999/1"
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_list_tafsir_sources(self):
+        response = self.client.get(
+            "/api/v1/tafsir/sources"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()[0]["slug"],
+            "test-tafsir",
+        )
+
+    def test_get_tafsir_source(self):
+        response = self.client.get(
+            "/api/v1/tafsir/sources/test-tafsir"
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_grouped_tafsir(self):
+        for number in (1, 2):
+            response = self.client.get(
+                f"/api/v1/tafsir/ayah/1/{number}"
+            )
+
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(len(response.json()), 1)
+
+            self.assertEqual(
+                response.json()[0]["ayah_keys"],
+                ["1:1", "1:2"],
+            )
+
+    def test_tafsir_source_filter(self):
+        response = self.client.get(
+            "/api/v1/tafsir/ayah/1/1",
+            {"source": "test-tafsir"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()), 1)
+
+    def test_unknown_tafsir_source_filter(self):
+        response = self.client.get(
+            "/api/v1/tafsir/ayah/1/1",
+            {"source": "unknown-source"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [])
+
+    def test_get_tafsir_entry(self):
+        response = self.client.get(
+            f"/api/v1/tafsir/entries/{self.entry.id}"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json()["group_key"],
+            "1:1-2",
+        )
+
+    def test_invalid_parameter(self):
+        response = self.client.get(
+            "/api/v1/quran/ayah/invalid/1"
+        )
+
+        self.assertEqual(response.status_code, 422)
