@@ -1,7 +1,12 @@
-from ninja import NinjaAPI
+import logging
+
+from ninja import NinjaAPI, Schema, Status
+from django.db import connection, DatabaseError
 
 from apps.quran.api import router as quran_router
 from apps.tafsir.api import router as tafsir_router
+
+logger = logging.getLogger(__name__)
 
 api = NinjaAPI(
     title="Tafsir API",
@@ -9,11 +14,42 @@ api = NinjaAPI(
     description="Quran, Tafsir and multilingual AI services.",
 )
 
+class ReadinessSchema(Schema):
+    status: str 
+    database: str 
+
 @api.get("/health", tags=["System"])
 def health(request):
     return {
         "status": "ok"
     }
+
+@api.get(
+    "/ready",
+    tags=["System"],
+    response={
+        200: ReadinessSchema,
+        503: ReadinessSchema,
+    },
+)
+def readiness(request):
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+
+    except DatabaseError:
+        logger.exception("Database readiness check failed")
+
+        return Status(503, {
+            "status": "unavailable",
+            "database": "disconnected",
+        })
+
+    return {
+        "status": "ok",
+        "database": "connected",
+    }
+
 
 api.add_router("/quran", quran_router)
 api.add_router("/tafsir", tafsir_router)
