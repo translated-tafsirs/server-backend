@@ -42,6 +42,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'apps.accounts.apps.AccountsConfig',
+    "apps.quran.apps.QuranConfig",
+    "apps.tafsir.apps.TafsirConfig",
 ]
 
 MIDDLEWARE = [

@@ -1,3 +1,89 @@
 from django.db import models
 
 # Create your models here.
+from django.db import models
+
+
+class TafsirSource(models.Model):
+    slug = models.SlugField(max_length=150, unique=True)
+    name = models.CharField(max_length=255)
+    author = models.CharField(max_length=255, blank=True)
+    language = models.CharField(max_length=35, default="ar")
+    source_url = models.URLField(max_length=500, blank=True)
+    metadata = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class TafsirEntry(models.Model):
+    source = models.ForeignKey(
+        TafsirSource,
+        on_delete=models.PROTECT,
+        related_name="entries",
+    )
+
+    group_key = models.CharField(max_length=150)
+    source_arabic = models.TextField()
+
+    ayahs = models.ManyToManyField(
+        "quran.Ayah",
+        through="TafsirEntryAyah",
+        related_name="tafsir_entries",
+    )
+
+    metadata = models.JSONField(default=dict, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "Tafsir entries"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["source", "group_key"],
+                name="unique_tafsir_source_group",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.source.slug}:{self.group_key}"
+
+
+class TafsirEntryAyah(models.Model):
+    entry = models.ForeignKey(
+        TafsirEntry,
+        on_delete=models.CASCADE,
+        related_name="ayah_links",
+    )
+
+    ayah = models.ForeignKey(
+        "quran.Ayah",
+        on_delete=models.PROTECT,
+        related_name="tafsir_links",
+    )
+
+    position = models.PositiveSmallIntegerField(default=1)
+
+    class Meta:
+        ordering = ["position"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["entry", "ayah"],
+                name="unique_tafsir_entry_ayah",
+            ),
+            models.UniqueConstraint(
+                fields=["entry", "position"],
+                name="unique_tafsir_ayah_position",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(position__gte=1),
+                name="positive_tafsir_ayah_position",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.entry} -> {self.ayah}"
