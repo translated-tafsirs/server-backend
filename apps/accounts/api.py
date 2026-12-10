@@ -4,6 +4,9 @@ from ninja import Router
 from ninja.errors import HttpError
 from ninja.security import django_auth
 
+from django.middleware.csrf import get_token
+from django.http import JsonResponse
+
 from verification.errors import Conflict, InvalidInput
 
 from .models import ReviewerProfile
@@ -27,6 +30,19 @@ def serialize_account(user):
         .filter(user=user)
         .first()
     )
+
+    role = "user"
+
+    if profile and profile.status == "approved":
+        if profile.languages.filter(
+            can_decide=True
+        ).exists():
+
+            role = "maintainer"
+        
+        elif profile.languages.exists():
+
+            role = "reviewer"
 
     return {
         "id": user.pk,
@@ -52,7 +68,27 @@ def serialize_account(user):
             )
             if profile else []
         ),
+
+        "role": role,
     }
+
+
+# this is what /accounts/me should now look like:
+#   "username": "quran_example",
+#    "quran_connected": true,
+#    "role": "maintainer",
+#    "reviewer_status": "approved",
+#   "reviewer_languages": [
+#        {
+#            "language": "en",
+#            "can_decide": true
+#        },
+#        {
+#           "language": "hi",
+#            "can_decide": false -- here the person is only a reviewer for hindi, but a maintainer for english
+#        }
+#    ]
+#}
 
 
 @router.get(
@@ -105,3 +141,14 @@ def sign_out(request):
     return {
         "status": "logged_out"
     }
+
+@router.get("/csrf")
+def csrf_token(request):
+
+    response = JsonResponse({
+        "csrf_token": get_token(request)
+    })
+
+    response["Cache-Control"] = "no-store"
+
+    return response
