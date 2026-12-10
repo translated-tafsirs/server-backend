@@ -87,3 +87,47 @@ class TafsirEntryAyah(models.Model):
 
     def __str__(self):
         return f"{self.entry} -> {self.ayah}"
+
+class TafsirSegment(models.Model):
+
+    entry = models.ForeignKey(
+        TafsirEntry,
+        on_delete=models.PROTECT,
+        related_name="segments",
+    )
+
+    segment_id = models.CharField(
+        max_length=350,
+        unique=True,
+    )
+
+    segment_order = models.PositiveIntegerField()
+
+    segment_kind = models.CharField(
+        max_length=50,
+        default="prose",
+    )
+
+    source_arabic = models.TextField()
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+
+        ordering = ["entry_id", "segment_order"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["entry", "segment_order"],
+                name="unique_tafsir_segment_order",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(segment_order__gte=1),
+                name="positive_tafsir_segment_order",
+            ),
+        ]
+
+    def __str__(self):
+        return self.segment_id
