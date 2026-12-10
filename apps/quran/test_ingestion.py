@@ -1,3 +1,7 @@
+"""Tests QUL dataset parsing, text extraction, corpus ingestion and
+preservation of canonical source content.
+"""
+
 from dataclasses import replace
 from django.test import TestCase, SimpleTestCase
 from apps.quran.models import Surah, Ayah

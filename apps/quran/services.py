@@ -1,4 +1,11 @@
 """Persist a validated snapshot without changing already imported source content."""
+
+"""Persists validated QUL corpus snapshots into the Django database.
+
+Coordinates Quran and Tafsir ingestion while preserving existing source
+content and relational integrity.
+"""
+
 from django.db import transaction
 
 from apps.quran.models import Surah, Ayah

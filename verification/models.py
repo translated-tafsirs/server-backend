@@ -1,3 +1,10 @@
+"""Defines framework-independent domain dataclasses representing
+translations, revisions, verification statuses and final review decisions.
+
+These objects allow review business logic to operate independently of
+Django ORM models and any particular persistence mechanism.
+"""
+
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum

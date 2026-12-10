@@ -1,3 +1,7 @@
+"""Tests the VerificationService application interface and its coordination
+of translation operations with standalone persistence.
+"""
+
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory

@@ -1,3 +1,9 @@
+"""Handles browser-based Quran ID authentication redirects and callbacks.
+
+Establishes authenticated Django sessions after successful identity
+verification without implementing custom credential management.
+"""
+
 from django.shortcuts import render
 import logging
 

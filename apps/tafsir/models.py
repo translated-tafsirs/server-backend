@@ -1,3 +1,10 @@
+"""Defines canonical Tafsir sources, Arabic entries, Ayah relationships and
+stable translation segments.
+
+Provides the authoritative source content referenced by all multilingual
+translations and their associated review histories.
+"""
+
 from django.db import models
 
 # Create your models here.

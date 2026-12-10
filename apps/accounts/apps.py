@@ -1,3 +1,6 @@
+"""Registers the accounts application and its configuration with Django.
+"""
+
 from django.apps import AppConfig
 
 

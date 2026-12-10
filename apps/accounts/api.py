@@ -1,3 +1,10 @@
+"""Exposes session-authenticated account endpoints for profile retrieval,
+reviewer applications, CSRF token acquisition and local logout.
+
+Provides the frontend with user roles and language-specific capabilities
+while keeping permission enforcement within the backend.
+"""
+
 from django.contrib.auth import logout
 
 from ninja import Router

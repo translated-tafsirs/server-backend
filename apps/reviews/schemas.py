@@ -1,3 +1,10 @@
+"""Defines validated Django Ninja request and response schemas for the
+translation review API.
+
+Establishes the frontend-facing contract for volunteer reports, maintainer
+decisions, revision histories, comparison results and public translations.
+"""
+
 from datetime import datetime
 from typing import Literal, Annotated
 from uuid import UUID

@@ -1,4 +1,13 @@
 """Application entry point for single-process JSON-backed verification."""
+
+"""Provides the application-level interface for translation verification
+operations.
+
+Coordinates domain functions through an injected TranslationRepository,
+allowing the same review functionality to operate with JSON storage or
+the Django ORM without changing the public service interface.
+"""
+
 from copy import deepcopy
 from pathlib import Path
 

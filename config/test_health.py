@@ -1,3 +1,7 @@
+"""Tests application health and database readiness endpoints to verify
+the backend's infrastructure availability.
+"""
+
 from unittest.mock import patch
 
 from django.db import OperationalError

@@ -1,3 +1,7 @@
+"""Tests Tafsir segmentation registration, deterministic identifiers,
+source preservation, idempotency and incompatible resegmentation protection.
+"""
+
 from django.test import TestCase
 
 from verification.errors import (

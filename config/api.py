@@ -1,3 +1,9 @@
+"""Defines the root Django Ninja API and registers the Quran, Tafsir,
+accounts, public translation and protected review routers.
+
+Also provides application health and database readiness endpoints.
+"""
+
 import logging
 
 from ninja import NinjaAPI, Schema, Status

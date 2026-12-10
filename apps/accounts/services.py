@@ -1,3 +1,9 @@
+"""Implements reviewer onboarding and application creation.
+
+Validates requested review languages and creates reviewer profiles and
+language grants transactionally without permitting self-assigned authority.
+"""
+
 from django.contrib.auth import get_user_model
 from django.db import transaction
 

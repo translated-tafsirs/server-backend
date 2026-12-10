@@ -1,3 +1,7 @@
+"""Registers the reviews application with Django and defines its
+application configuration within the backend's modular architecture.
+"""
+
 from django.apps import AppConfig
 
 

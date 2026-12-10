@@ -1,3 +1,9 @@
+"""Defines the relational models for Quranic Surahs and Ayahs.
+
+Provides the canonical Quranic reference structure used by Tafsir entries
+and their associated multilingual content.
+"""
+
 from django.db import models
 
 # Create your models here.

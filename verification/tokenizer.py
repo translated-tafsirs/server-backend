@@ -1,3 +1,9 @@
+"""Provides multilingual tokenization for translation revision comparison.
+
+Preserves original Unicode text, whitespace and punctuation while
+supporting languages with different writing systems and word boundaries.
+"""
+
 import regex
 
 

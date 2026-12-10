@@ -1,3 +1,11 @@
+"""Implements the core translation verification business rules, including
+registration, amendment creation, approval, rejection, revision history
+and multilingual revision comparison.
+
+Enforces immutable revision histories, stale-amendment protection and
+self-approval restrictions without depending on Django.
+"""
+
 from copy import deepcopy
 from difflib import SequenceMatcher
 

@@ -1,3 +1,10 @@
+"""Defines language-specific authorisation rules for volunteer reviewers
+and appointed maintainers.
+
+Separates permission to contribute translation corrections from permission
+to issue final verification decisions, independently of authentication.
+"""
+
 from django.core.exceptions import PermissionDenied
 
 from apps.accounts.models import (

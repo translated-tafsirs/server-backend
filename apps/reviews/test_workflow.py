@@ -1,3 +1,8 @@
+"""Tests the volunteer and maintainer verification workflow, including
+issue reporting, amendment proposals, report resolution, role restrictions
+and public translation status transitions.
+"""
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.test import TestCase

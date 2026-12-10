@@ -1,4 +1,12 @@
 """Validate QUL ayah-by-ayah and grouped tafsir snapshots before DB writes."""
+
+"""Reads and parses Quran and Tafsir datasets obtained from Quranic
+Universal Library (QUL).
+
+Extracts source text, validates dataset structures and constructs an
+intermediate corpus snapshot for database ingestion.
+"""
+
 from collections import defaultdict
 from dataclasses import dataclass
 from hashlib import sha256

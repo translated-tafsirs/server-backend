@@ -12,6 +12,13 @@
 
 # pagination also prevents the api from returning the entire multilingual corpus in one request
 
+"""Contains read-side ORM queries, language-scoped review queues,
+pagination and response serialization helpers.
+
+Keeps database retrieval and filtering logic separate from HTTP endpoints
+and transactional workflow services.
+"""
+
 from dataclasses import asdict
 
 from django.core.exceptions import PermissionDenied

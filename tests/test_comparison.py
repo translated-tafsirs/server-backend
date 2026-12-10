@@ -1,3 +1,7 @@
+"""Tests multilingual revision comparison and preservation of original
+Unicode text, punctuation and paragraph structure.
+"""
+
 import unittest
 
 from verification.tokenizer import tokenize

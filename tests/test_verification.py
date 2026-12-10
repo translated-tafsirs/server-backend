@@ -1,3 +1,7 @@
+"""Unit tests for framework-independent translation registration,
+amendments, approval, rejection, revision history and domain constraints.
+"""
+
 import unittest
 
 from verification.models import VerificationStatus

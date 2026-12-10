@@ -1,4 +1,12 @@
 # powers the verification indicator below each translated segment in the frontend
+
+"""Determines which translation revision is publicly displayed and derives
+its current verification status.
+
+Allows access to initial AI-generated translations while preventing pending
+or rejected volunteer amendments from replacing published content.
+"""
+
 from django.db import transaction
 
 from verification.errors import Conflict

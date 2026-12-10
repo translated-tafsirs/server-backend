@@ -1,3 +1,7 @@
+"""Exposes read-only Django Ninja endpoints for retrieving canonical Tafsir
+sources, Arabic entries and commentary associated with Quranic Ayahs.
+"""
+
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404
 from ninja import Router

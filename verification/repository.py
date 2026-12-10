@@ -1,3 +1,10 @@
+"""Defines the persistence contract used by VerificationService and
+provides a standalone JSON-backed repository implementation.
+
+Separates review business logic from storage infrastructure so alternative
+repositories, including the Django ORM adapter, can be injected.
+"""
+
 from contextlib import contextmanager
 from copy import deepcopy
 from pathlib import Path

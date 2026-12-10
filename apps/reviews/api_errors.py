@@ -1,5 +1,11 @@
 # standardisation api errors
 
+"""Translates review-domain exceptions and permission failures into
+consistent HTTP error responses for Django Ninja endpoints.
+
+Preserves the separation between business logic and the HTTP transport layer.
+"""
+
 from contextlib import contextmanager
 
 from django.core.exceptions import PermissionDenied
