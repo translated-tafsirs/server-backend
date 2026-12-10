@@ -183,3 +183,129 @@ class Review(models.Model):
 
     def __str__(self):
         return f"{self.revision_id}: {self.decision}"
+
+class ReportKind(models.TextChoices):
+
+    ISSUE = "issue", "Translation issue"
+    RECOMMENDATION = "recommendation", "Recommend verification"
+
+
+class ReportStatus(models.TextChoices):
+
+    OPEN = "open", "Open"
+    RESOLVED = "resolved", "Resolved"
+    DISMISSED = "dismissed", "Dismissed"
+
+
+class ReviewerReport(models.Model):
+
+    revision = models.ForeignKey(
+        TranslationRevision,
+        on_delete=models.PROTECT,
+        related_name="reviewer_reports",
+    )
+
+    reviewer = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="submitted_reports",
+    )
+
+    kind = models.CharField(
+        max_length=20,
+        choices=ReportKind.choices,
+    )
+
+    description = models.TextField()
+
+    proposed_revision = models.OneToOneField(
+        TranslationRevision,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="volunteer_report",
+    )
+
+    status = models.CharField(
+        max_length=15,
+        choices=ReportStatus.choices,
+        default=ReportStatus.OPEN,
+    )
+
+    resolved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="resolved_reports",
+    )
+
+    resolution_comment = models.TextField(
+        blank=True
+    )
+
+    resolved_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        default=timezone.now,
+        editable=False,
+    )
+
+    class Meta:
+
+        ordering = ["-created_at"]
+
+        indexes = [
+            models.Index(
+                fields=["status", "kind"],
+                name="report_status_kind_idx",
+            ),
+        ]
+
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(
+                    kind__in=ReportKind.values
+                ),
+                name="valid_reviewer_report_kind",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(kind="issue")
+                    |
+                    models.Q(
+                        kind="recommendation",
+                        proposed_revision__isnull=True,
+                    )
+                ),
+                name="valid_report_proposal",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
+                        status="open",
+                        resolved_by__isnull=True,
+                        resolved_at__isnull=True,
+                    )
+                    |
+                    models.Q(
+                        status__in=[
+                            "resolved",
+                            "dismissed",
+                        ],
+                        resolved_by__isnull=False,
+                        resolved_at__isnull=False,
+                    )
+                ),
+                name="valid_report_resolution",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"Report {self.pk}: "
+            f"{self.kind} [{self.status}]"
+        )

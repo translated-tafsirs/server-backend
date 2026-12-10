@@ -56,3 +56,17 @@ def require_decision_permission(
             "You cannot approve or reject "
             "translations in this language."
         )
+
+def can_maintain(user, language: str) -> bool:
+
+    return can_decide(user, language)
+
+
+def require_maintainer(user, language: str) -> None:
+
+    if not can_maintain(user, language):
+
+        raise PermissionDenied(
+            "Maintainer permission is required "
+            "for this language."
+        )
