@@ -1,3 +1,10 @@
+"""Provides an in-memory translation registry indexed by canonical segment
+identifier and normalised language.
+
+Supports standalone development and JSON persistence while preventing
+duplicate translation identities.
+"""
+
 from .errors import Conflict, NotFound
 from .languages import normalize_language
 from .models import Translation

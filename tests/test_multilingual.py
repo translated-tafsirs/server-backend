@@ -1,3 +1,7 @@
+"""Tests multilingual translation registration and independent revision
+histories for different target languages and writing systems.
+"""
+
 import unittest
 
 from verification.registry import TranslationRegistry

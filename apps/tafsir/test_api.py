@@ -1,3 +1,7 @@
+"""Tests the read-only Quran and Tafsir content API, including retrieval
+of canonical source data and commentary associated with Quranic Ayahs.
+"""
+
 from django.test import TestCase
 
 from apps.quran.models import Surah, Ayah

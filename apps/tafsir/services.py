@@ -1,3 +1,10 @@
+"""Registers ordered Tafsir segments against existing canonical Arabic
+entries.
+
+Validates complete source coverage, generates stable segment identifiers,
+and prevents incompatible resegmentation using transactional writes.
+"""
+
 from dataclasses import dataclass
 
 from django.db import transaction

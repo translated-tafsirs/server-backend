@@ -1,3 +1,10 @@
+"""Handles serialization and deserialization of complete translation
+histories using JSON files.
+
+Preserves multilingual text, QA reports, revision metadata and review
+decisions for standalone testing, portability and potential legacy imports.
+"""
+
 import json
 import os
 from tempfile import NamedTemporaryFile

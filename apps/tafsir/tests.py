@@ -1,3 +1,7 @@
+"""Tests Tafsir database models and the relational integrity of commentary
+sources, entries and associated Quranic Ayahs.
+"""
+
 from django.test import TestCase
 from django.db import IntegrityError, transaction
 

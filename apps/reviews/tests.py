@@ -1,3 +1,8 @@
+"""Tests the relational review models and database constraints, including
+translation uniqueness, revision ordering, author relationships and
+single-decision enforcement.
+"""
+
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.test import TestCase

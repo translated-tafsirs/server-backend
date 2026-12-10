@@ -1,3 +1,7 @@
+"""Tests JSON serialization, deserialization and restoration of complete
+translation revision histories and review metadata.
+"""
+
 import unittest
 
 from pathlib import Path

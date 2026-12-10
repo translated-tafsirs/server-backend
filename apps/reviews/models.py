@@ -1,3 +1,10 @@
+"""Defines the PostgreSQL-backed ORM models for multilingual translations,
+immutable revision histories, volunteer reports and maintainer decisions.
+
+Separates translation identity, translated content, volunteer contributions
+and final verification decisions while enforcing relational integrity.
+"""
+
 from uuid import uuid4
 
 from django.conf import settings

@@ -1,3 +1,9 @@
+"""Integration tests for the Django repository and VerificationService.
+
+Verifies ORM persistence, revision immutability, approval and rejection,
+transaction rollback, and PostgreSQL concurrency protection.
+"""
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 

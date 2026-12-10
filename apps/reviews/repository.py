@@ -1,3 +1,11 @@
+"""Implements the Django ORM adapter for the framework-independent
+TranslationRepository contract.
+
+Maps ORM records to domain dataclasses, validates canonical Arabic sources,
+and persists incremental revision changes using atomic transactions and
+PostgreSQL row-level locking.
+"""
+
 from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import replace

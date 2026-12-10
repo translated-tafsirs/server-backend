@@ -1,3 +1,10 @@
+"""Exposes authenticated Django Ninja endpoints for the human review
+workflow, including review queues, reports, revision history and decisions.
+
+Delegates authorisation, domain validation and transactional persistence
+to the appropriate application services.
+"""
+
 from uuid import UUID
 
 from ninja import Router

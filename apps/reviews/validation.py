@@ -1,3 +1,10 @@
+"""Validates incoming translation and QA payloads against the canonical
+Arabic Tafsir segments stored in the database.
+
+Extends framework-independent payload validation with database-level
+source identity and Tafsir metadata checks.
+"""
+
 from apps.tafsir.models import TafsirSegment
 
 from verification.contracts import (

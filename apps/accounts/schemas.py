@@ -1,3 +1,7 @@
+"""Defines the Django Ninja request and response contracts for account
+information, reviewer applications and language-specific permissions.
+"""
+
 from ninja import Schema
 from pydantic import Field
 

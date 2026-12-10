@@ -1,3 +1,7 @@
+"""Defines API response schemas for Tafsir sources and canonical Arabic
+entries, including their relationships to Quranic Ayahs.
+"""
+
 from datetime import datetime
 from ninja import Schema
 

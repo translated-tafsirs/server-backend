@@ -1,3 +1,9 @@
+"""End-to-end HTTP integration tests for the translation review API.
+
+Verifies public access, authenticated review operations, language-specific
+permissions, maintainer decisions, revision comparison and CSRF protection.
+"""
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase, Client
 

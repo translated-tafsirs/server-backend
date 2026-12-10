@@ -1,3 +1,7 @@
+"""Exposes read-only Django Ninja endpoints for retrieving Quranic Surahs,
+individual Ayahs and Ayahs belonging to a Surah.
+"""
+
 from django.shortcuts import get_object_or_404
 from ninja import Router
 

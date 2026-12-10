@@ -1,3 +1,10 @@
+"""Exposes unauthenticated, read-only endpoints for retrieving translated
+Tafsir segments and their verification status.
+
+Returns public translation data without exposing internal QA assessments,
+reviewer identities or unpublished amendments.
+"""
+
 from uuid import UUID
 
 from ninja import Router

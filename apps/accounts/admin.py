@@ -1,3 +1,10 @@
+"""Configures Django admin management of local users, reviewer applications
+and language-specific maintainer permissions.
+
+Allows authorised administrators to appoint reviewers and maintainers
+without requiring a dedicated administrative frontend.
+"""
+
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 

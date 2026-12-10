@@ -1,3 +1,7 @@
+"""Tests canonical Arabic source validation and compatibility between
+legacy English and multilingual QA payloads.
+"""
+
 from django.test import TestCase
 
 from apps.tafsir.models import TafsirEntry, TafsirSource

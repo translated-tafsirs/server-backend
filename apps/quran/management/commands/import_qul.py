@@ -1,3 +1,10 @@
+"""Provides the Django management command for importing Quran and Tafsir
+datasets from QUL into the application database.
+
+Delegates parsing, validation and persistence to the corpus ingestion
+modules.
+"""
+
 from django.core.management.base import BaseCommand, CommandError
 from django.core.validators import validate_slug, URLValidator
 from django.core.exceptions import ValidationError

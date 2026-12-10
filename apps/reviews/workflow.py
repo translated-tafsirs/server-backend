@@ -1,6 +1,13 @@
 # the volunteer and maintainer workflow layer
 # this file adds the volunteer reports and enforces the permissions of the three roles
 
+"""Coordinates the transactional human-in-the-loop verification workflow.
+
+Handles volunteer issue reports, proposed amendments, verification
+recommendations, maintainer decisions and report resolution while reusing
+the existing VerificationService domain logic.
+"""
+
 from django.db import transaction
 from django.utils import timezone
 

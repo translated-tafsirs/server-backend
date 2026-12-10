@@ -1,3 +1,10 @@
+"""Defines the canonical input contract for translation registration and
+validates incoming QA payloads.
+
+Normalises legacy English and multilingual payload formats into a
+consistent domain representation without requiring Django.
+"""
+
 import json
 
 from dataclasses import dataclass

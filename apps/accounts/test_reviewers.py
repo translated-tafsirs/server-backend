@@ -1,3 +1,10 @@
+"""Tests local Quran ID account provisioning, reviewer onboarding,
+language-specific authorisation and authenticated account API access.
+
+Live OAuth token exchange and cryptographic callback validation require
+separate provider integration testing.
+"""
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.test import TestCase, override_settings

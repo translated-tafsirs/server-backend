@@ -1,3 +1,10 @@
+"""Validates and normalises supported language identifiers using a
+language-script-region subset of BCP 47.
+
+Ensures translation histories and reviewer permissions use consistent
+language keys across the application.
+"""
+
 import re
 
 from .errors import InvalidInput

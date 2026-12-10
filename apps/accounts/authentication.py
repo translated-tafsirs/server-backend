@@ -1,3 +1,10 @@
+"""Configures Quran ID authentication using OAuth 2.0, OpenID Connect and
+Authlib, and maps validated external identities to local Django accounts.
+
+Uses issuer and subject identifiers rather than email addresses to
+associate authenticated users with persistent application data.
+"""
+
 from uuid import uuid4
 
 from authlib.integrations.django_client import OAuth

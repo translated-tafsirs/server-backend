@@ -1,3 +1,9 @@
+"""Defines the custom Django user model, external Quran ID identity mapping,
+reviewer applications and language-specific permission grants.
+
+Separates external authentication from local application authorisation.
+"""
+
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models

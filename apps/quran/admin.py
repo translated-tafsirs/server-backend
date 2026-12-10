@@ -1,3 +1,7 @@
+"""Configures Django admin interfaces for inspecting and managing
+canonical Quranic Surah and Ayah records.
+"""
+
 from django.contrib import admin
 
 from .models import Surah, Ayah

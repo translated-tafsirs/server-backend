@@ -1,3 +1,7 @@
+"""Configures Django admin access to Tafsir sources, entries and their
+relationships with Quranic Ayahs for administrative corpus inspection.
+"""
+
 from django.contrib import admin
 
 from .models import(
