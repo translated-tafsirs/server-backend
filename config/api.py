@@ -5,6 +5,8 @@ from django.db import connection, DatabaseError
 
 from apps.quran.api import router as quran_router
 from apps.tafsir.api import router as tafsir_router
+from apps.reviews.api import router as reviews_router
+from apps.accounts.api import router as accounts_router
 
 logger = logging.getLogger(__name__)
 
@@ -53,3 +55,5 @@ def readiness(request):
 
 api.add_router("/quran", quran_router)
 api.add_router("/tafsir", tafsir_router)
+api.add_router("/reviews", reviews_router)
+api.add_router("/accounts", accounts_router)

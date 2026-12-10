@@ -1,7 +1,70 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from .models import User
+from .models import (
+    User,
+    ReviewerProfile,
+    ReviewerLanguage,
+)
 
-# Register your models here.
-admin.site.register(User, UserAdmin)
+
+@admin.register(User)
+class CustomUserAdmin(UserAdmin):
+
+    readonly_fields = UserAdmin.readonly_fields + (
+        "quran_issuer",
+        "quran_subject",
+    )
+
+    fieldsets = UserAdmin.fieldsets + (
+        (
+            "Quran ID",
+            {
+                "fields": (
+                    "quran_issuer",
+                    "quran_subject",
+                )
+            },
+        ),
+    )
+
+
+class ReviewerLanguageInline(admin.TabularInline):
+
+    model = ReviewerLanguage
+    extra = 0
+
+
+@admin.register(ReviewerProfile)
+class ReviewerProfileAdmin(admin.ModelAdmin):
+
+    list_display = (
+        "user",
+        "status",
+        "created_at",
+        "updated_at",
+    )
+
+    list_filter = (
+        "status",
+    )
+
+    search_fields = (
+        "user__username",
+    )
+
+    readonly_fields = (
+        "user",
+        "created_at",
+        "updated_at",
+    )
+
+    inlines = [
+        ReviewerLanguageInline
+    ]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
