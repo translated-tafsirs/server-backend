@@ -16,10 +16,27 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
-
+from apps.accounts.views import (
+    quran_login,
+    quran_callback,
+)
 from .api import api
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
-    path('api/v1/', api.urls),
+
+    path("admin/", admin.site.urls),
+
+    path(
+        "auth/quran/login/",
+        quran_login,
+        name="quran_login",
+    ),
+
+    path(
+        "auth/quran/callback/",
+        quran_callback,
+        name="quran_callback",
+    ),
+
+    path("api/v1/", api.urls),
 ]

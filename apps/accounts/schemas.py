@@ -1,0 +1,25 @@
+from ninja import Schema
+from pydantic import Field
+
+
+class ReviewerApplicationSchema(Schema):
+
+    languages: list[str] = Field(
+        min_length=1,
+        max_length=20,
+    )
+
+
+class ReviewerLanguageSchema(Schema):
+
+    language: str
+    can_decide: bool
+
+
+class AccountSchema(Schema):
+
+    id: int
+    username: str
+    quran_connected: bool
+    reviewer_status: str | None
+    reviewer_languages: list[ReviewerLanguageSchema]

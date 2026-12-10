@@ -142,3 +142,33 @@ STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 AUTH_USER_MODEL = "accounts.User"
+
+# Quran ID authentication
+
+QURAN_ID_CLIENT_ID = os.getenv(
+    "QURAN_ID_CLIENT_ID", ""
+)
+
+QURAN_ID_CLIENT_SECRET = os.getenv(
+    "QURAN_ID_CLIENT_SECRET", ""
+)
+
+QURAN_ID_ISSUER = os.getenv(
+    "QURAN_ID_ISSUER",
+    "https://prelive-oauth2.quran.foundation",
+).rstrip("/")
+
+QURAN_ID_REDIRECT_URI = os.getenv(
+    "QURAN_ID_REDIRECT_URI",
+    "http://localhost:8000/auth/quran/callback/",
+)
+
+# Session security
+
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+
+SESSION_COOKIE_AGE = 60 * 60 * 8
