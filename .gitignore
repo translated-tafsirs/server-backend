@@ -1,23 +1,27 @@
+# Virtual environment
 .venv/
-<<<<<<< HEAD
+
+# Python cache
 __pycache__/
 *.py[cod]
+
+# Environment variables
 .env
+.env.*
+!.env.example
+
+# Local database and generated files
 db.sqlite3
 *.log
 media/
 staticfiles/
+
+# Testing
 .pytest_cache/
 .coverage
 
+# Source datasets
 /data/
-=======
-.env
 
 # Generated verification storage
 /storage/
-
-# Python cache
-__pycache__/
-*.pyc
->>>>>>> other/review-layer

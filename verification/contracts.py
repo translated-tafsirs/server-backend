@@ -1,9 +1,9 @@
 import json
 
-from dataclasses import dataclasses
+from dataclasses import dataclass
+from .languages import normalize_language
 
 from .errors import InvalidInput
-from .languages import normalise_language
 
 def require_text(value, field: str) -> str:
 

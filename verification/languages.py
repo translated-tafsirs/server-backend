@@ -9,7 +9,7 @@ _TAG = re.compile(
 )
 
 # normalisation of language tags to avoid duplicate git history for the same language 
-def normalise_language(language: str) -> str:
+def normalize_language(language: str) -> str:
     if not isinstance(language, str):
         raise InvalidInput("Language must be a string.")
 

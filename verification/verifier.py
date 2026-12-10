@@ -169,6 +169,21 @@ def amend_revision(
 
     return new_revision
 
+def approve_revision(
+    translation: Translation,
+    version: int,
+    reviewer: str,
+    comment: str
+) -> Review:
+
+    return _review_revision(
+        translation=translation,
+        version=version,
+        reviewer=reviewer,
+        decision=VerificationStatus.APPROVED,
+        comment=comment
+    )
+
 def reject_revision(
     translation: Translation,
     version: int,
@@ -183,49 +198,6 @@ def reject_revision(
         decision=VerificationStatus.REJECTED,
         comment=comment
     )
-
-def amend_revision(
-    translation: Translation,
-    base_version: int,
-    new_text: str,
-    author: str,
-    reason: str
-) -> TranslationRevision:
-
-    base_revision = get_revision(
-        translation, base_version
-    )
-
-    latest_revision = translation.revisions[-1]
-
-    if base_version != latest_revision.version:
-        raise ValueError(
-            "Amendments must be based on the latest revision."
-        )
-
-    if not new_text.strip():
-        raise ValueError("Translation cannot be empty.")
-
-    if new_text.strip() == base_revision.text.strip():
-        raise ValueError("No changes have been made.")
-
-    if not author.strip():
-        raise ValueError("Author cannot be empty.")
-
-    if not reason.strip():
-        raise ValueError("An amendment reason is required.")
-
-    new_revision = TranslationRevision(
-        version=latest_revision.version + 1,
-        text=new_text,
-        author=author,
-        amendment_reason=reason,
-        qa_report=None
-    )
-
-    translation.revisions.append(new_revision)
-
-    return new_revision
 
 def get_revision_history(
     translation: Translation
