@@ -23,3 +23,4 @@ class AccountSchema(Schema):
     quran_connected: bool
     reviewer_status: str | None
     reviewer_languages: list[ReviewerLanguageSchema]
+    role: str

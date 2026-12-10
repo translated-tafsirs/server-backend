@@ -1,0 +1,165 @@
+from datetime import datetime
+from typing import Literal, Annotated
+from uuid import UUID
+
+from ninja import Schema
+from pydantic import Field
+
+
+PositiveVersion = Annotated[
+    int,
+    Field(strict=True, ge=1)
+]
+
+
+# Incoming requests
+
+class ReportInput(Schema):
+
+    version: PositiveVersion
+
+    kind: Literal["issue", "recommendation"]
+
+    description: str = Field(
+        min_length=1,
+        max_length=10000,
+    )
+
+    new_text: str | None = Field(
+        default=None,
+        max_length=100000,
+    )
+
+
+class DecisionInput(Schema):
+
+    version: PositiveVersion
+
+    comment: str = Field(
+        min_length=1,
+        max_length=10000,
+    )
+
+
+class ReportResolutionInput(Schema):
+
+    outcome: Literal["resolved", "dismissed"]
+
+    comment: str = Field(
+        min_length=1,
+        max_length=10000,
+    )
+
+
+# Outgoing responses
+
+class DecisionSchema(Schema):
+
+    reviewer: str
+    decision: str
+    comment: str
+    created_at: datetime
+
+
+class RevisionSchema(Schema):
+
+    version: int
+    text: str
+    author: str
+
+    qa_report: dict | None
+
+    amendment_reason: str
+    status: str
+    created_at: datetime
+
+    reviews: list[DecisionSchema]
+
+
+class TranslationDetailSchema(Schema):
+
+    id: UUID
+    segment_id: str
+    source_arabic: str
+    language: str
+
+    latest_revision: RevisionSchema
+
+
+class ComparisonSchema(Schema):
+
+    operation: str
+    old_text: str
+    new_text: str
+
+
+class ReviewerReportSchema(Schema):
+
+    id: int
+
+    translation_id: UUID
+    revision_version: int
+    proposed_version: int | None
+
+    reviewer_id: int
+
+    kind: str
+    description: str
+    status: str
+
+    resolved_by_id: int | None
+    resolution_comment: str
+
+    created_at: datetime
+    resolved_at: datetime | None
+
+
+class ReviewQueueItemSchema(Schema):
+
+    id: UUID
+    segment_id: str
+    language: str
+
+    latest_version: int
+    latest_status: str
+
+    has_open_reports: bool
+    has_pending_revision: bool
+
+
+class PublicTranslationSchema(Schema):
+
+    id: UUID
+    segment_id: str
+    segment_order: int
+    source_arabic: str
+    language: str
+
+    text: str
+    version: int
+
+    verified: bool
+    verification_status: str
+
+    has_open_issues: bool
+    has_pending_amendment: bool
+
+
+# Paginated responses
+
+class ReviewQueuePage(Schema):
+
+    items: list[ReviewQueueItemSchema]
+    next_offset: int | None
+
+
+class ReviewerReportPage(Schema):
+
+    items: list[ReviewerReportSchema]
+    next_offset: int | None
+
+
+class PublicTranslationPage(Schema):
+
+    items: list[PublicTranslationSchema]
+    next_offset: int | None
