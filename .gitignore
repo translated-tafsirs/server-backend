@@ -1,4 +1,5 @@
 .venv/
+<<<<<<< HEAD
 __pycache__/
 *.py[cod]
 .env
@@ -10,3 +11,13 @@ staticfiles/
 .coverage
 
 /data/
+=======
+.env
+
+# Generated verification storage
+/storage/
+
+# Python cache
+__pycache__/
+*.pyc
+>>>>>>> other/review-layer
