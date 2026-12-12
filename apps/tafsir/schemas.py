@@ -38,6 +38,7 @@ class TafsirPassageSchema(Schema):
     id: int
     group_key: str
     ayah_keys: list[str]
+    blank: bool
 
     @staticmethod
     def resolve_ayah_keys(obj):
@@ -45,4 +46,9 @@ class TafsirPassageSchema(Schema):
             link.ayah.verse_key
             for link in obj.ayah_links.all()
         ]
+
+    @staticmethod
+    def resolve_blank(obj):
+        # The author wrote nothing on these ayahs.
+        return not obj.source_arabic
 

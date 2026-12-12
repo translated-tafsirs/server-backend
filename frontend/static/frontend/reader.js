@@ -91,9 +91,45 @@
     var comp = $('.composer'); comp.dataset.ref = surah.name_english + ' ' + keys[0] + (keys.length > 1 ? ' to ' + keys[keys.length - 1] : '');
     $('[data-quote]').textContent = label + ' · ' + surah.name_english;
 
-    var prev = first > 1 ? { href: 'read.html?s=' + s + '&a=' + (first - 1), small: 'Previous passage', b: 'Ayah ' + (first - 1) }
+    renderPager(first, last, null);
+    surahPassages().then(function (list) { renderPager(first, last, list); }, function () {});
+  }
+
+  /* Passages of this surah that have commentary, in reading order (once per tafsir). */
+  var passageCache = {};
+  function surahPassages() {
+    var slug = state.source.slug;
+    if (!passageCache[slug]) {
+      passageCache[slug] = T.api.get('/tafsir/sources/' + encodeURIComponent(slug) + '/surahs/' + s + '/entries').then(function (list) {
+        return list.filter(function (p) { return !p.blank; }).map(function (p) {
+          return p.ayah_keys.filter(function (k) { return Number(k.split(':')[0]) === s; });
+        }).filter(function (keys) { return keys.length; });
+      });
+      passageCache[slug].catch(function () { delete passageCache[slug]; });
+    }
+    return passageCache[slug];
+  }
+
+  /* Previous and next passage. With the passage list, blank passages are skipped;
+     without it, step one ayah. */
+  function renderPager(first, last, list) {
+    function link(keys, small) {
+      return { href: 'read.html?s=' + s + '&a=' + keys[0].split(':')[1], small: small, b: T.rangeLabel(keys) };
+    }
+    var before = null, after = null;
+    if (list) {
+      list.forEach(function (keys) {
+        var a = Number(keys[0].split(':')[1]);
+        if (a < first) before = keys;
+        if (a > last && !after) after = keys;
+      });
+    } else {
+      if (first > 1) before = [s + ':' + (first - 1)];
+      if (last < surah.ayah_count) after = [s + ':' + (last + 1)];
+    }
+    var prev = before ? link(before, 'Previous passage')
       : s > 1 ? { href: 'surah.html?n=' + (s - 1), small: 'Previous surah', b: 'Surah ' + (s - 1) } : { href: 'surahs.html', small: 'Back to', b: 'All surahs' };
-    var next = last < surah.ayah_count ? { href: 'read.html?s=' + s + '&a=' + (last + 1), small: 'Next passage', b: 'Ayah ' + (last + 1) }
+    var next = after ? link(after, 'Next passage')
       : s < 114 ? { href: 'surah.html?n=' + (s + 1), small: 'Next surah', b: 'Surah ' + (s + 1) } : { href: 'surahs.html', small: 'Back to', b: 'All surahs' };
     $('[data-pager]').innerHTML =
       '<a href="' + esc(prev.href) + '">' + ic('arrow-left') + '<span><small>' + prev.small + '</small><b>' + prev.b + '</b></span></a>' +
@@ -105,6 +141,7 @@
     syncLabels();
     return T.api.get('/tafsir/ayah/' + s + '/' + a, { source: state.source.slug }).then(function (entries) {
       entry = entries[0] || null;
+      if (entry && !entry.source_arabic) entry = null; // blank: the author wrote nothing here
       var keys = entry ? entry.ayah_keys.filter(function (k) { return Number(k.split(':')[0]) === s; }) : [s + ':' + a];
       if (!keys.length) keys = [s + ':' + a];
       renderFrame(keys);

@@ -135,6 +135,28 @@ class TranslationImportTests(TestCase):
         self.assertIn("'segments': 1, 'translations': 2", out)
         self.assertEqual(TafsirSegment.objects.get(entry__group_key='1:3').segment_kind, 'prose')
 
+    def test_blank_translation_is_skipped(self):
+        out, _ = self.run_import({**ENGLISH, '1:3': {'text': '<div></div>'}})
+        self.assertIn("'translations': 1, 'unchanged': 0, 'blank': 1", out)
+        self.assertFalse(TafsirSegment.objects.filter(entry__group_key='1:3').exists())
+
+    def test_blank_file_passage_is_not_a_conflict(self):
+        self.run_import()
+        out, _ = self.run_import({**ENGLISH, '1:3': {}})
+        self.assertIn("'unchanged': 1, 'blank': 1", out)
+
+    def test_blank_arabic_passage_gets_no_translation(self):
+        persist_snapshot(Snapshot(
+            {'1': {'id': 1, 'name_arabic': 'Test', 'name_simple': 'Test', 'verses_count': 3}},
+            {'1:1': 'Ayah one', '1:2': 'Ayah two', '1:3': 'Ayah three'},
+            (Passage('1:1', ('1:1', '1:2'), '', '<div></div>'),
+             Passage('1:3', ('1:3',), 'Arabic three', '<p>Arabic three</p>')),
+            'quran-hash', 'blank-hash',
+        ), slug='blank-tafsir', name='Blank Tafsir')
+        out, _ = self.run_import(source='blank-tafsir')
+        self.assertIn("'translations': 1, 'unchanged': 0, 'blank': 1", out)
+        self.assertEqual(list(Translation.objects.values_list('segment__entry__group_key', flat=True)), ['1:3'])
+
     def test_unknown_ayah_is_refused(self):
         with self.assertRaises(CommandError):
             self.run_import({'2:1': {'text': 'Not imported'}})

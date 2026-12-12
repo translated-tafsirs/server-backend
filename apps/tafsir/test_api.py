@@ -208,6 +208,14 @@ class SurahPassagesAPITests(TestCase):
             [["1:1"], ["1:2", "1:3"]],
         )
         self.assertNotIn("source_arabic", response.json()[0])
+        self.assertEqual([p["blank"] for p in response.json()], [False, False])
+
+    def test_blank_passage_is_flagged(self):
+        TafsirEntry.objects.filter(group_key="1:1").update(source_arabic="")
+        response = self.client.get(
+            "/api/v1/tafsir/sources/src/surahs/1/entries"
+        )
+        self.assertEqual([p["blank"] for p in response.json()], [True, False])
 
     def test_unknown_source(self):
         response = self.client.get(
