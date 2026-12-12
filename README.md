@@ -1,10 +1,17 @@
 # Translated Tafsirs: server backend
 
-The Django backend for **Translated Tafsirs**. It serves the Quran text and classical Tafsir (Quranic commentary), AI-translated Tafsir passages, and the human review workflow in which volunteer reviewers and maintainers verify those translations.
+The Django backend and website for **Translated Tafsirs**. It serves the Quran text and classical Tafsir (Quranic commentary), AI-translated Tafsir passages, and the human review workflow in which volunteer reviewers and maintainers verify those translations.
+
+It has two parts:
+- **The API:** JSON under `/api/v1/`.
+- **The website:** HTML, CSS and JS served by Django from the same origin, at `/`.
 
 - **Stack:** Python 3.12+, Django 5.2 LTS, Django Ninja, PostgreSQL (Psycopg 3) and Pydantic
 - **Sign-in:** Quran ID (OAuth 2.0 / OpenID Connect via Authlib), stored in a Django session cookie
 - **API:** JSON under `/api/v1/`, with interactive docs at `/api/v1/docs`
+- **Website:** plain HTML, CSS and JS in `frontend/`, served by Django (no build step)
+- **Quran text and ayah translations:** the Quran Foundation Content API, called by the server
+- **Tafsir:** imported from the Quranic Universal Library (QUL)
 
 ---
 
@@ -15,11 +22,12 @@ The Django backend for **Translated Tafsirs**. It serves the Quran text and clas
 3. [Loading data](#loading-data)
 4. [API overview](#api-overview)
 5. [Authentication and roles](#authentication-and-roles)
-6. [Project layout](#project-layout)
-7. [Testing](#testing)
-8. [Known gaps](#known-gaps)
-9. [Contributing](#contributing)
-10. [Deployment](#deployment)
+6. [Website](#website)
+7. [Project layout](#project-layout)
+8. [Testing](#testing)
+9. [Known gaps](#known-gaps)
+10. [Contributing](#contributing)
+11. [Deployment](#deployment)
 
 ---
 
@@ -72,7 +80,10 @@ python manage.py import_qul --quran imlaei-script-ayah-by-ayah.json \
 python manage.py runserver
 ```
 
-Open <http://localhost:8000/api/v1/docs> to explore the API, or <http://localhost:8000/admin/> for the admin site.
+Open:
+- <http://localhost:8000/> for the website
+- <http://localhost:8000/api/v1/docs> to explore the API
+- <http://localhost:8000/admin/> for the admin site, including **Content › Languages**
 
 ---
 
@@ -93,10 +104,20 @@ Settings are read from environment variables, loaded from `.env` at the reposito
 | `QURAN_ID_CLIENT_SECRET` | for sign-in | empty | Quran ID OAuth client secret |
 | `QURAN_ID_ISSUER` | no | `https://prelive-oauth2.quran.foundation` | OpenID Connect issuer |
 | `QURAN_ID_REDIRECT_URI` | no | `http://localhost:8000/auth/quran/callback/` | Must match the URL registered with Quran ID |
+| `QF_CLIENT_ID` | for ayah text | empty | Quran Foundation Content API client ID (confidential client) |
+| `QF_CLIENT_SECRET` | for ayah text | empty | Quran Foundation Content API client secret. Server-side only |
+| `QF_AUTH_URL` | no | `https://oauth2.quran.foundation` | Token host. Use the pre-production host if your client is pre-production |
+| `QF_API_URL` | no | `https://apis.quran.foundation` | Content API host |
+| `QF_CONTENT_SCOPE` | no | empty | Empty tries `content`, then the granular scopes `content.quran.read content.translations.read` |
+| `QF_CACHE_SECONDS` | no | `86400` | How long Content API responses and resource lists are cached |
 
 `ALLOWED_HOSTS` is currently fixed to `localhost` and `127.0.0.1` in `config/settings.py`.
 
 Without Quran ID credentials the server still runs: public endpoints work, and `/auth/quran/login/` returns `503`.
+
+Without Content API credentials, `/api/v1/content/...` returns `503`. The reader then falls back to the QUL Arabic stored in the database, and shows no ayah translation.
+
+The Content API secret must never reach the browser. Quran Foundation gives browser clients no Content scopes, which is why the server calls the API and passes the results on.
 
 ---
 
@@ -143,8 +164,18 @@ All API paths are under `/api/v1/`. The full schema is at `/api/v1/openapi.json`
 |---|---|---|---|
 | GET | `/tafsir/sources` | none | Tafsir catalogue |
 | GET | `/tafsir/sources/{slug}` | none | One source |
+| GET | `/tafsir/sources/{slug}/surahs/{n}/entries` | none | A surah's passages for one source, in reading order, without text |
 | GET | `/tafsir/ayah/{surah}/{ayah}?source=` | none | Tafsir entry covering an ayah |
 | GET | `/tafsir/entries/{entry_id}` | none | One Tafsir entry |
+
+### Languages and Quran text (Content API)
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/languages` | none | Active languages (managed in admin) with the number of tafsir entries translated into each |
+| GET | `/content/chapters/{n}/verses?language=&from_ayah=&to_ayah=` | none | Uthmani ayah text and the ayah translation for a language, from the Quran Foundation Content API. `503` if not configured, `502` if the API is unavailable |
+
+Each language's ayah translation is the Quran Foundation translation ID set on it in admin. If none is set, the first Content API translation whose language name matches is used. English is seeded with ID 20 (Saheeh International).
 
 ### Public translations
 
@@ -184,7 +215,8 @@ All require a signed-in reviewer or maintainer for the translation's language.
 | Path | Description |
 |---|---|
 | `/admin/` | Django admin |
-| `/auth/quran/login/` | Starts Quran ID sign-in |
+| `/` and `/<page>.html` | The website |
+| `/auth/quran/login/?next=` | Starts Quran ID sign-in, then returns to a same-site `next` page |
 | `/auth/quran/callback/` | Quran ID redirect target. Creates the session |
 
 ---
@@ -207,6 +239,28 @@ Permissions are enforced per language on the server (`apps/reviews/permissions.p
 
 ---
 
+## Website
+
+The website started as the static design from the `translated-tafsirs/ui` repository (desktop and mobile Figma designs, merged into one responsive site with a breakpoint at 820px). It now lives in `frontend/` and is served by Django:
+
+- `frontend/templates/frontend/base.html` holds the shared header, footer and icon sprite.
+- `frontend/templates/frontend/pages/*.html` holds one body per page.
+- `frontend/pages.py` lists each page's title, active nav item and extra CSS and JS. Add a page by adding a body and a line here.
+- `frontend/static/frontend/` holds the CSS, JS and fonts.
+- `api.js` is the API client, which sends the CSRF token on `POST`. `site.js` drives the signed-in header from `/api/v1/accounts/me`.
+
+| Page | Data |
+|---|---|
+| `surahs.html` | All surahs from `/quran/surahs` |
+| `surah.html?n=` | The surah's passages, with the first ayah of each from the Content API |
+| `read.html?s=&a=` | The passage covering an ayah. Ayahs and translation from the Content API; tafsir, its translation and review status from the database. Language and tafsir menus come from the server |
+| `become-a-reviewer.html` | Languages from `/languages`; applies through `/accounts/reviewer/apply` |
+| `review-queue.html`, `change.html?id=`, `verify-passage.html?id=`, `raise-a-change.html` | The review workflow under `/reviews` |
+| `suggest-a-fix.html` | Reviewers submit a fix as a report with new text. Other readers' suggestions are kept on their device (see [Known gaps](#known-gaps)) |
+| `my-notes.html` | Notes, kept on the device by design |
+
+---
+
 ## Project layout
 
 ```
@@ -217,6 +271,9 @@ apps/
   tafsir/              Tafsir sources, entries and segments
   reviews/             Translations, revisions, decisions, reports, review workflow
                        and the public translations API
+  content/             Languages (admin-managed) and the Quran Foundation Content API
+                       client for ayah text and translations
+frontend/              The website: page templates, CSS, JS and fonts
 verification/          Framework-independent verification domain logic
                        (registry, verifier, tokenizer, storage, service)
 qul_tafsir.py          Standalone QUL JSON parser, used by the importer
@@ -245,8 +302,11 @@ Tests run against a temporary PostgreSQL database that is created and destroyed 
 
 ## Known gaps
 
-- **No frontend yet.** The UI exists as a separate static site (`translated-tafsirs/ui`) and is being wired to this API.
-- **No ayah translations.** The Quran endpoints return Arabic text only.
+- **Reader suggestions and comments.**
+  - Only reviewers can submit fixes, because the API has no endpoint for suggestions from ordinary readers. Readers' suggestions and "My suggestions" are kept in their browser.
+  - Reviewer comments on a change are not supported. The change page shows reviewer reports instead.
+- **Reviewer applications** send only the chosen languages. The wizard's Arabic question and short check are not stored.
+- **Quran ID shares no name** with the `openid` scope, so the header shows "My account".
 - **Translation segments.** `import_qul` loads Quran and Tafsir text but does not create translation segments. The review and public translation endpoints stay empty until translations are registered.
 - **Not production-ready.** `ALLOWED_HOSTS` is hard-coded, and HSTS and HTTPS redirect are not configured (see [Deployment](#deployment)).
 
@@ -278,4 +338,6 @@ The current configuration is for local development. Before deploying:
   - Configure `SECURE_HSTS_SECONDS` and `SECURE_SSL_REDIRECT`.
   - Check with `python manage.py check --deploy`.
 - **Quran ID.** Register the production redirect URI with Quran ID and set the `QURAN_ID_*` variables.
+- **Static files.** Run `python manage.py collectstatic` and serve `STATIC_ROOT` from the web server, or add WhiteNoise. Django serves static files itself only when `DEBUG=true`.
+- **Caching.** Content API responses use Django's cache, which is in-memory per process by default. Configure a shared cache, such as Redis or the database cache, for several workers.
 - **Operations.** Set up database backups and restrict admin access.

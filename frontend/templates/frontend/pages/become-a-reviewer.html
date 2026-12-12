@@ -1,0 +1,23 @@
+<div class="wizard wz">
+<div class="wizard__col" data-step="1"><p class="overline">Step 1 of 3</p><h1 tabindex="-1">Which languages can you review?</h1><p class="lead">Pick every language you read well. Next, there's a short check for each one.</p>
+<div class="opts" data-langs aria-busy="true"><p class="loading-note" role="status">Loading languages</p></div>
+<h2 class="q">Can you read the scholar's Arabic?</h2>
+<div class="radio-cards"><label class="opt"><input type="radio" name="ar" value="yes"><span class="row"><span class="dot"></span><b>Yes</b></span><small>You can check meaning against Ibn Kathir's Arabic, and approve fixes to meaning.</small></label>
+<label class="opt"><input type="radio" name="ar" value="no"><span class="row"><span class="dot"></span><b>No</b></span><small>You'll review grammar, spelling and style. Meaning changes go to someone who reads Arabic.</small></label></div>
+<p class="wz-err" role="alert"></p>
+<div class="wz-row"><button class="btn btn--primary" type="button" data-go="next">Continue</button><small>Signed in with Quran ID</small></div></div>
+<div class="wizard__col narrow" data-step="2" hidden><p class="overline">Step 2 of 3</p><h1 tabindex="-1">A short check for <span data-lang>Hausa</span></h1><p class="lead">One sentence, as an AI drafted it. Fix anything that's wrong. This helps us see how you read.</p>
+<div class="panelbox" data-arshow><small>The scholar's Arabic (shown because you can read it)</small><p class="src-ar" lang="ar" dir="rtl">والرب هو : المالك المتصرف ، ويطلق في اللغة على السيد</p></div>
+<div class="panelbox"><small>AI draft · example wording in English for layout</small><p class="t">Ar-Rabb is the owner who has full authority over his property.</p></div>
+<div class="panelbox"><label for="fix"><small>Your corrected version</small></label><textarea id="fix" placeholder="Ar-Rabb is the Master, the one who sets things right."></textarea></div>
+<p class="wz-err" role="alert"></p>
+<div class="wz-row"><button class="btn btn--primary" type="button" data-go="next">Continue</button><button class="btn btn--secondary" type="button" data-go="back">Back</button><small>Check 1 of 1 for <span data-lang>Hausa</span>. No pass or fail shown to you.</small></div></div>
+<div class="wizard__col narrow" data-step="3" hidden><p class="overline">Step 3 of 3</p><h1 tabindex="-1">Check and confirm</h1><p class="lead">This is what you're signing up for.</p>
+<div class="summary"><div><b>Languages</b><span data-sum-lang></span></div><div><b>Reads Arabic</b><span data-sum-ar></span></div><div><b>Account</b><span>Signed in with Quran ID</span></div></div>
+<div class="promises"><b>When you review, you agree to</b><label class="cb"><input type="checkbox"><span class="box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span>Check each line against the scholar's Arabic or the draft's context.</span></label><label class="cb"><input type="checkbox"><span class="box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span>Never treat AI text as a ruling. It only helps people read.</span></label><label class="cb"><input type="checkbox"><span class="box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span>Leave a reason when you send a passage back.</span></label></div>
+<label class="cb"><input type="checkbox" id="showname"><span class="box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><span>Show my first name on passages I've checked<small>Off by default. Passages say "checked by a Hausa reviewer" either way.</small></span></label>
+<p class="wz-err" role="alert"></p>
+<div class="wz-row"><button class="btn btn--primary" type="button" data-go="next">Send my application</button><button class="btn btn--secondary" type="button" data-go="back">Back</button></div></div>
+<div class="wizard__col narrow" data-step="4" hidden><span class="sent__tick" style="width:64px;height:64px;display:grid;place-items:center;border:2px solid var(--status-reviewed);border-radius:50%;color:var(--status-reviewed)"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="width:30px;height:30px;stroke-width:1.75"><path d="M20 6 9 17l-5-5"/></svg></span><h1 tabindex="-1" data-done-title>Application sent</h1><p class="lead" data-done-lead>A maintainer will confirm your languages. Once you are approved, the review queue appears in your account menu.</p>
+<div class="actions"><a class="btn btn--primary" href="surahs.html">Keep reading</a><a class="btn btn--secondary" href="how-checking-works.html">How checking works</a></div></div>
+</div>

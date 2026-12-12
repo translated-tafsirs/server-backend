@@ -1,0 +1,177 @@
+/* Reader: one tafsir passage and the ayahs it explains.
+   read.html?s=<surah>&a=<ayah> opens the passage of the chosen tafsir that covers that ayah.
+   - Ayah text and ayah translation: /api/v1/content (Quran Foundation Content API, via the server)
+   - Tafsir passage (the scholar's Arabic): /api/v1/tafsir
+   - Tafsir translation and its review status: /api/v1/translations
+   - Languages and tafsirs in the menus: /api/v1/languages and /api/v1/tafsir/sources */
+(function () {
+  var T = window.TT, esc = T.esc, $ = function (s) { return document.querySelector(s); };
+  var s = Number(T.param('s')), a = Number(T.param('a') || 1);
+  if (!(s >= 1 && s <= 114) || !(a >= 1)) { location.replace('not-found.html'); return; }
+
+  var ic = function (n) { return '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-' + n + '"/></svg>'; };
+  var state = { lang: T.pref.get('lang', 'en'), source: null };
+  var langs = [], sources = [], surah = null, entry = null;
+
+  var ayahBox = $('[data-ayahs]'), textBox = $('[data-text]'), trust = $('[data-trust]');
+  var arWrap = $('.tafsir__arabic'), sw = $('[data-arabic-switch]');
+  sw.addEventListener('change', function () { arWrap.hidden = !sw.checked; });
+
+  function lang() { return langs.filter(function (l) { return l.code === state.lang; })[0] || langs[0]; }
+  function failBox(title, msg) {
+    return '<div class="err-inline" role="alert"><h2>' + title + '</h2><p>' + msg + '</p><button class="btn btn--secondary" type="button" onclick="location.reload()">Try again</button></div>';
+  }
+
+  /* ---- Ayahs ---- */
+  function renderAyahs(keys) {
+    var first = Number(keys[0].split(':')[1]), last = Number(keys[keys.length - 1].split(':')[1]);
+    ayahBox.setAttribute('aria-busy', 'true');
+    return T.api.get('/content/chapters/' + s + '/verses', { language: state.lang, from_ayah: first, to_ayah: last }).then(function (c) {
+      var rows = c.verses.map(function (v) {
+        return '<div class="ayah-row"><span class="medallion">' + esc(v.verse_key) + '</span><div class="ayah-row__text">' +
+          '<p class="ayah-row__arabic" lang="ar" dir="rtl">' + esc(v.text_uthmani) + '</p>' +
+          (v.translation ? '<p class="ayah-row__tr" lang="' + esc(c.language) + '" dir="' + esc(c.direction) + '">' + esc(v.translation) + '</p>' : '') +
+          '</div></div>';
+      }).join('');
+      var credit = c.translation ? 'Translation: ' + esc(c.translation.name || 'Quran Foundation') + ' · Quran Foundation'
+        : 'No ayah translation in ' + esc(lang().name) + ' yet · Arabic from Quran Foundation';
+      ayahBox.innerHTML = rows + '<p class="ayah-credit">' + credit + '</p>';
+    }).catch(function () {
+      /* Content API unavailable: fall back to the Arabic stored on this server. */
+      return T.api.get('/quran/surahs/' + s + '/ayahs').then(function (all) {
+        ayahBox.innerHTML = all.filter(function (v) { return keys.indexOf(v.verse_key) > -1; }).map(function (v) {
+          return '<div class="ayah-row"><span class="medallion">' + esc(v.verse_key) + '</span><div class="ayah-row__text"><p class="ayah-row__arabic" lang="ar" dir="rtl">' + esc(v.arabic_text) + '</p></div></div>';
+        }).join('') + '<p class="ayah-credit">The ayah translation is unavailable right now. Arabic text: Quranic Universal Library (QUL).</p>';
+      }).catch(function () { ayahBox.innerHTML = failBox('The ayahs didn’t load', 'Please try again in a moment.'); });
+    }).then(function () { ayahBox.removeAttribute('aria-busy'); });
+  }
+
+  /* ---- Tafsir ---- */
+  function renderTafsir() {
+    var L = lang(), src = state.source;
+    $('[data-ar-label]').textContent = 'The scholar’s Arabic · ' + src.name + ' on QUL · shown exactly as published, never changed by AI';
+    $('[data-arabic]').textContent = entry.source_arabic;
+    trust.hidden = true; $('[data-suggest]').hidden = true;
+
+    return T.api.get('/translations/by-entry/' + entry.id, { language: L.code, limit: 100 }).then(function (page) {
+      var items = page.items;
+      if (!items.length) {
+        textBox.innerHTML = '<div class="state-note"><h2>Not translated into ' + esc(L.name) + ' yet</h2><p>It is waiting in the queue. Meanwhile, here is the scholar’s Arabic.</p>' +
+          '<p class="tafsir__arabic-text" lang="ar" dir="rtl">' + esc(entry.source_arabic) + '</p><small>The scholar’s Arabic · ' + esc(src.name) + ' on QUL · never changed by AI</small></div>';
+        return;
+      }
+      textBox.innerHTML = items.map(function (t) {
+        return '<p class="tafsir__text" lang="' + esc(t.language) + '" dir="' + esc(L.direction) + '">' + esc(t.text) + '</p>';
+      }).join('');
+      var reviewed = items.every(function (t) { return t.verified; });
+      trust.classList.toggle('is-unreviewed', !reviewed);
+      trust.innerHTML = reviewed
+        ? ic('circle-check') + '<p><strong>Reviewed</strong><span>Checked by a ' + esc(L.name) + ' reviewer against the scholar’s Arabic. Translated by AI, then checked by a person.</span></p>'
+        : ic('circle-alert') + '<p><strong>Not reviewed yet</strong><span>Translated by AI from the scholar’s Arabic on QUL, and shown beside the original. A person hasn’t checked it yet.</span></p>';
+      trust.hidden = false;
+      var sug = $('[data-suggest]');
+      sug.href = 'suggest-a-fix.html?e=' + entry.id + '&lang=' + encodeURIComponent(L.code) + '&back=' + encodeURIComponent('read.html' + location.search);
+      sug.hidden = false;
+    }).catch(function () {
+      textBox.innerHTML = '<div class="err-inline" role="alert"><h2>Commentary is temporarily unavailable</h2><p>The ayahs above are still here. The tafsir didn’t load, so we can’t show ' + esc(src.name) + ' right now.</p><button class="btn btn--secondary" type="button" onclick="location.reload()">Try again</button></div>';
+    });
+  }
+
+  /* ---- Header, pager and composer ---- */
+  function renderFrame(keys) {
+    var first = Number(keys[0].split(':')[1]), last = Number(keys[keys.length - 1].split(':')[1]);
+    var label = T.rangeLabel(keys);
+    document.title = label + ' · ' + surah.name_english + ' · Translated Tafsirs';
+    $('[data-over]').textContent = 'Surah ' + surah.number + ' · ' + surah.name_english + ' · ' + surah.name_arabic;
+    $('[data-heading]').textContent = label;
+    $('[data-sub]').textContent = keys.length === 1 ? 'One tafsir passage explains this ayah, so you read it on its own.'
+      : 'One tafsir passage explains these ' + keys.length + ' ayahs, so you read them together.';
+    $('[data-range]').textContent = label;
+    var back = $('[data-back]'); back.href = 'surah.html?n=' + s; back.querySelector('span').textContent = 'Back to ' + surah.name_english;
+    var comp = $('.composer'); comp.dataset.ref = surah.name_english + ' ' + keys[0] + (keys.length > 1 ? ' to ' + keys[keys.length - 1] : '');
+    $('[data-quote]').textContent = label + ' · ' + surah.name_english;
+
+    var prev = first > 1 ? { href: 'read.html?s=' + s + '&a=' + (first - 1), small: 'Previous passage', b: 'Ayah ' + (first - 1) }
+      : s > 1 ? { href: 'surah.html?n=' + (s - 1), small: 'Previous surah', b: 'Surah ' + (s - 1) } : { href: 'surahs.html', small: 'Back to', b: 'All surahs' };
+    var next = last < surah.ayah_count ? { href: 'read.html?s=' + s + '&a=' + (last + 1), small: 'Next passage', b: 'Ayah ' + (last + 1) }
+      : s < 114 ? { href: 'surah.html?n=' + (s + 1), small: 'Next surah', b: 'Surah ' + (s + 1) } : { href: 'surahs.html', small: 'Back to', b: 'All surahs' };
+    $('[data-pager]').innerHTML =
+      '<a href="' + esc(prev.href) + '">' + ic('arrow-left') + '<span><small>' + prev.small + '</small><b>' + prev.b + '</b></span></a>' +
+      '<a class="next" href="' + esc(next.href) + '"><span><small>' + next.small + '</small><b>' + next.b + '</b></span>' + ic('arrow-right') + '</a>';
+  }
+
+  function load() {
+    textBox.innerHTML = '<div class="skeleton" style="width:90%"></div><div class="skeleton" style="width:80%;margin-top:12px"></div>';
+    syncLabels();
+    return T.api.get('/tafsir/ayah/' + s + '/' + a, { source: state.source.slug }).then(function (entries) {
+      entry = entries[0] || null;
+      var keys = entry ? entry.ayah_keys.filter(function (k) { return Number(k.split(':')[0]) === s; }) : [s + ':' + a];
+      if (!keys.length) keys = [s + ':' + a];
+      renderFrame(keys);
+      var jobs = [renderAyahs(keys)];
+      if (entry) jobs.push(renderTafsir());
+      else {
+        trust.hidden = true; $('[data-suggest]').hidden = true; $('[data-arabic]').textContent = '';
+        textBox.innerHTML = '<div class="state-note"><h2>No ' + esc(state.source.name) + ' passage for this ayah</h2><p>Try another tafsir from the menu above.</p></div>';
+      }
+      return Promise.all(jobs);
+    }).catch(function (e) {
+      if (e && e.status === 404) { location.replace('not-found.html'); return; }
+      textBox.innerHTML = failBox('This passage didn’t load', 'Please try again in a moment.');
+    });
+  }
+
+  /* ---- Menus (languages and tafsirs come from the server) ---- */
+  function syncLabels() {
+    var L = lang();
+    $('[data-menu=lang] [data-label]').textContent = L ? L.name : 'Language';
+    $('[data-menu=tafsir] [data-label]').textContent = state.source ? state.source.name : 'Tafsir';
+  }
+  function closeAll(except) {
+    document.querySelectorAll('.menu-wrap').forEach(function (w) {
+      if (w === except) return;
+      w.querySelector('.menu').hidden = true; w.querySelector('.select').setAttribute('aria-expanded', 'false');
+    });
+  }
+  function setupMenu(w, items, current, choose) {
+    var btn = w.querySelector('.select'), ul = w.querySelector('.menu');
+    ul.innerHTML = items.map(function (it) {
+      return '<li role="option" tabindex="-1" data-v="' + esc(it.v) + '"' + (it.lang ? ' lang="' + esc(it.lang) + '"' : '') + '><span class="menu__tick">' + ic('check') + '</span><span class="menu__label">' + esc(it.label) + '</span></li>';
+    }).join('');
+    function sync() { ul.querySelectorAll('li').forEach(function (li) { li.setAttribute('aria-selected', String(li.dataset.v === current())); }); }
+    function open() { closeAll(w); ul.hidden = false; btn.setAttribute('aria-expanded', 'true'); sync(); (ul.querySelector('[aria-selected=true]') || ul.firstChild).focus(); }
+    function close() { ul.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+    btn.addEventListener('click', function () { ul.hidden ? open() : close(); });
+    btn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { e.preventDefault(); open(); } });
+    ul.addEventListener('click', function (e) { var li = e.target.closest('li'); if (!li) return; close(); btn.focus(); if (li.dataset.v !== current()) choose(li.dataset.v); });
+    ul.addEventListener('keydown', function (e) {
+      var all = [].slice.call(ul.querySelectorAll('li')), i = all.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') { e.preventDefault(); all[(i + 1) % all.length].focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); all[(i - 1 + all.length) % all.length].focus(); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); document.activeElement.click(); }
+      else if (e.key === 'Escape' || e.key === 'Tab') { close(); btn.focus(); }
+    });
+  }
+  document.addEventListener('click', function (e) { if (!e.target.closest('.menu-wrap')) closeAll(); });
+
+  Promise.all([T.api.get('/quran/surahs/' + s), T.sources(), T.api.languages()]).then(function (r) {
+    surah = r[0]; sources = r[1]; langs = r[2];
+    if (a > surah.ayah_count) { location.replace('not-found.html'); return; }
+    if (!langs.length) langs = [{ code: 'en', name: 'English', native_name: 'English', direction: 'ltr' }];
+    if (!lang() || lang().code !== state.lang) state.lang = langs[0].code;
+    state.source = T.pickSource(sources);
+    if (!state.source) { textBox.innerHTML = '<p class="loading-note">No tafsir has been imported yet.</p>'; return; }
+
+    setupMenu($('[data-menu=lang]'), langs.map(function (l) {
+      return { v: l.code, lang: l.code, label: l.native_name && l.native_name !== l.name ? l.name + ' · ' + l.native_name : l.name };
+    }), function () { return state.lang; }, function (v) { state.lang = v; T.pref.set('lang', v); load(); });
+    setupMenu($('[data-menu=tafsir]'), sources.map(function (x) { return { v: x.slug, label: x.name }; }),
+      function () { return state.source.slug; },
+      function (v) { state.source = sources.filter(function (x) { return x.slug === v; })[0]; T.pref.set('source', v); load(); });
+    return load();
+  }).catch(function (e) {
+    if (e && e.status === 404) { location.replace('not-found.html'); return; }
+    ayahBox.innerHTML = failBox('This passage didn’t load', 'Please try again in a moment.');
+    textBox.innerHTML = '';
+  });
+})();

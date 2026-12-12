@@ -162,3 +162,6 @@ output/
 .llm_cache/
 build/
 dist/
+
+# Django collectstatic output
+staticfiles/

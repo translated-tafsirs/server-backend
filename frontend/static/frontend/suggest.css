@@ -1,0 +1,41 @@
+/* Suggest a fix (Figma D5 · Suggest a fix 167:2621): column 880, gap 28 */
+.sf { padding: 56px var(--page-pad) 96px; }
+.sf__col { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+.sf h1 { font: 600 36px/44px var(--font-display); }
+.sf__sub { font: 400 14px/22px var(--font-ui); color: var(--text-muted); margin-top: 8px; }
+.step-box { display: flex; flex-direction: column; gap: 12px; }
+.step-box__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.step-box__head h2 { font: 500 14px/22px var(--font-ui); display: flex; gap: 10px; align-items: baseline; }
+.step-box__head small, .count { font: 400 13px/20px var(--font-ui); color: var(--text-muted); }
+.current { font: 400 18px/30px var(--font-display); padding: 16px 20px; background: var(--bg-muted); border-radius: 12px; }
+.current-ar { padding: 14px 20px; background: var(--bg-muted); border-radius: 12px; font: 400 22px/42px var(--font-arabic-serif); direction: rtl; text-align: right; }
+.sf textarea { width: 100%; min-height: 164px; padding: 16px 20px; background: var(--bg-raised); border: 1px solid var(--border-input); border-radius: 12px; font: 400 18px/30px var(--font-display); color: var(--text-primary); resize: vertical; }
+.sf textarea:focus { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+.diff { display: block; padding: 16px 20px; min-height: 106px; background: var(--bg-raised); border: 1px solid var(--border-default); border-radius: 12px; font: 400 17px/32px var(--font-display); }
+.diff span { padding: 0; } .diff .add, .diff .rem, .diff .chg { padding: 1px 4px; border-radius: 4px; }
+.diff .add { background: var(--diff-added-bg); color: var(--diff-added-fg); }
+.diff .rem { background: var(--diff-removed-bg); color: var(--diff-removed-fg); text-decoration: line-through; }
+.diff .chg { background: var(--diff-changed-bg); color: var(--diff-changed-fg); }
+.legend-row { display: flex; gap: 14px; font: 600 13px/20px var(--font-ui); }
+.legend-row .a { color: var(--diff-added-fg); } .legend-row .r { color: var(--diff-removed-fg); } .legend-row .c { color: var(--diff-changed-fg); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border: 1px solid var(--border-input); border-radius: 999px; background: var(--bg-raised); font: 500 14px/22px var(--font-ui); color: var(--text-primary); cursor: pointer; transition: background .16s, border-color .16s; }
+.chip:hover { background: var(--bg-muted); border-color: var(--border-hover); }
+.chip[aria-pressed="true"] { background: var(--action-primary); border-color: var(--action-primary); color: var(--text-inverse); }
+.chip .icon { width: 14px; height: 14px; display: none; } .chip[aria-pressed="true"] .icon { display: block; }
+.fieldlabel { font: 500 14px/22px var(--font-ui); }
+.sf .comment { width: 100%; min-height: 104px; padding: 12px 14px; font: 400 14px/22px var(--font-ui); border-radius: 8px; }
+.send-row { display: flex; align-items: center; gap: 16px; }
+.send-row p { font: 400 13px/20px var(--font-ui); color: var(--text-muted); }
+.err { color: var(--status-unreviewed); font: 500 13px/20px var(--font-ui); }
+.sent { min-height: 632px; padding: 120px var(--page-pad) 40px; display: flex; justify-content: center; }
+.sent__card { width: 620px; max-width: 100%; height: fit-content; padding: 40px; display: flex; flex-direction: column; gap: 18px; background: var(--bg-raised); border: 1px solid var(--border-default); border-radius: 20px; }
+.sent__tick { width: 64px; height: 64px; display: grid; place-items: center; border: 2px solid var(--status-reviewed); border-radius: 50%; color: var(--status-reviewed); }
+.sent__tick .icon { width: 30px; height: 30px; stroke-width: 1.75; }
+.sent h1 { font: 600 26px/34px var(--font-display); }
+.sent p { font: 400 16px/26px var(--font-ui); color: var(--text-muted); }
+.status { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; height: 32px; padding: 0 12px; background: var(--bg-muted); border-radius: 999px; font: 500 14px/22px var(--font-ui); }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: var(--status-unreviewed); }
+.sugg { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; background: var(--bg-raised); border: 1px solid var(--border-default); border-radius: 12px; }
+.sugg h2 { font: 500 14px/22px var(--font-ui); }
+.sugg p { font: 400 15px/24px var(--font-ui); color: var(--text-muted); }
