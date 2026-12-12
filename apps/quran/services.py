@@ -42,7 +42,6 @@ def persist_snapshot(snapshot, *, slug, name, author='', source_url=''):
     source, _ = TafsirSource.objects.get_or_create(slug=slug, defaults={
         'name': name, 'author': author, 'language': 'ar', 'source_url': source_url,
         'metadata': {'provider': 'QUL', 'tafsir_sha256': snapshot.tafsir_sha256,
-                     'corrections': list(snapshot.corrections),
                      'quran_sha256': snapshot.quran_sha256, 'quran_script': 'imlaei'},
     })
     if source.language != 'ar':
