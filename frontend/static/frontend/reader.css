@@ -42,6 +42,10 @@
 .suggest:hover { color: var(--text-strong); text-decoration: underline; text-underline-offset: 3px; }
 .suggest .icon { width: 16px; height: 16px; }
 .note-row { display: flex; align-items: center; gap: 16px; padding: 4px 0; }
+.passage-notes { display: flex; flex-direction: column; gap: 16px; }
+.passage-notes[hidden] { display: none; }
+.passage-notes__title { font: 600 17px/24px var(--font-ui); }
+.passage-notes__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; align-items: start; }
 .note-row p { font: 400 13px/20px var(--font-ui); color: var(--text-muted); }
 .pager { display: flex; justify-content: space-between; padding-top: 24px; border-top: 1px solid var(--line-ornament); }
 .pager a { display: flex; align-items: center; gap: 10px; border-radius: 4px; }

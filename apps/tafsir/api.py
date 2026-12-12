@@ -2,7 +2,7 @@
 sources, Arabic entries and commentary associated with Quranic Ayahs.
 """
 
-from django.db.models import Min, Prefetch
+from django.db.models import Count, Min, Prefetch
 from django.shortcuts import get_object_or_404
 from ninja import Router
 
@@ -72,6 +72,26 @@ def list_surah_passages(request, slug: str, surah_number: int):
         .order_by("first_ayah", "id")
         .distinct()
     )
+
+
+@router.get(
+    "/sources/{slug}/passage-counts",
+    response=dict[int, int],
+)
+def passage_counts(request, slug: str):
+    """For each surah, how many passages of this source have commentary.
+    Blank passages are not counted; a surah with none is left out."""
+
+    source = get_object_or_404(TafsirSource, slug=slug)
+    rows = (
+        TafsirEntryAyah.objects
+        .filter(entry__source=source)
+        .exclude(entry__source_arabic="")
+        .values("ayah__surah_id")
+        .annotate(n=Count("entry", distinct=True))
+        .values_list("ayah__surah_id", "n")
+    )
+    return dict(rows)
 
 
 @router.get(

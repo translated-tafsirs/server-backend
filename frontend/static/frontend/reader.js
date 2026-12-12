@@ -89,6 +89,8 @@
     $('[data-range]').textContent = label;
     var back = $('[data-back]'); back.href = 'surah.html?n=' + s; back.querySelector('span').textContent = 'Back to ' + surah.name_english;
     var comp = $('.composer'); comp.dataset.ref = surah.name_english + ' ' + keys[0] + (keys.length > 1 ? ' to ' + keys[keys.length - 1] : '');
+    comp.dataset.keys = keys.join(' ');
+    document.dispatchEvent(new CustomEvent('tt:passage', { detail: { keys: keys } }));
     $('[data-quote]').textContent = label + ' · ' + surah.name_english;
 
     renderPager(first, last, null);

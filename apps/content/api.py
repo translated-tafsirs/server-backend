@@ -20,6 +20,44 @@ def list_languages(request):
     return services.active_languages()
 
 
+def _language(code):
+    lang = Language.objects.filter(code=code, is_active=True).first()
+    if lang is None:
+        raise HttpError(404, "Language not found.")
+    return lang
+
+
+@content_router.get(
+    "/chapters/{chapter}/first-verse",
+    response=ChapterVersesSchema,
+)
+def chapter_first_verse(request, chapter: int, language: str = "en"):
+    """The first ayah of a chapter with its translation for ``language``:
+    the preview on the surah list. ``verses`` holds one ayah."""
+
+    if not 1 <= chapter <= 114:
+        raise HttpError(404, "Chapter not found.")
+    lang = _language(language)
+
+    try:
+        translation = services.resolve_translation(lang)
+        verse = services.first_verse(
+            chapter, translation["id"] if translation else None
+        )
+    except client.ContentAPINotConfigured as exc:
+        raise HttpError(503, str(exc)) from exc
+    except client.ContentAPIError as exc:
+        raise HttpError(502, "Quran text is unavailable right now.") from exc
+
+    return {
+        "chapter": chapter,
+        "language": lang.code,
+        "direction": lang.direction,
+        "translation": translation,
+        "verses": [verse] if verse else [],
+    }
+
+
 @content_router.get(
     "/chapters/{chapter}/verses",
     response=ChapterVersesSchema,
@@ -37,9 +75,7 @@ def chapter_verses(
     if not 1 <= chapter <= 114:
         raise HttpError(404, "Chapter not found.")
 
-    lang = Language.objects.filter(code=language, is_active=True).first()
-    if lang is None:
-        raise HttpError(404, "Language not found.")
+    lang = _language(language)
 
     try:
         translation = services.resolve_translation(lang)
