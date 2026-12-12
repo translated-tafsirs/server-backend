@@ -14,8 +14,7 @@ from html.parser import HTMLParser
 import json
 from pathlib import Path
 
-from qul_tafsir import load_qul_quran_script, parse_ayah_key, format_ayah_key
-from qul_tafsir import AyahCollection
+from qul_tafsir import load_qul_quran_script, parse_ayah_key
 
 DEFAULT_SURAHS = Path(__file__).parent / 'data' / 'surahs.json'
 
@@ -86,9 +85,10 @@ class Snapshot:
     passages: tuple[Passage, ...]
     quran_sha256: str
     tafsir_sha256: str
+    unavailable: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
 
-def load_snapshot(quran_path, tafsir_path, source, surahs_path=DEFAULT_SURAHS):
+def load_snapshot(quran_path, tafsir_path, source, surahs_path=DEFAULT_SURAHS, *, allow_sparse=False):
     quran = read_json(quran_path)
     tafsir = read_json(tafsir_path)
     surahs = read_json(surahs_path)
@@ -121,31 +121,46 @@ def load_snapshot(quran_path, tafsir_path, source, surahs_path=DEFAULT_SURAHS):
             pointers[row].add(key)
         elif not isinstance(row, dict):
             raise ValueError(f'Invalid Tafsir record: {key}')
-    for key, row in groups.items():
+    # A group can explicitly include an ayah that is itself another group
+    # anchor (e.g. As-Saadi 38:48 and 38:49). Its object occupies the JSON
+    # key, so there cannot also be a string pointer at that key.
+    # Keep both passages and all declared memberships, without using the
+    # single-entry-per-ayah AyahCollection representation for Tafsir.
+    passages = []
+    unavailable = []
+    seen = set()
+    for key in sorted(groups, key=parse_ayah_key):
+        row = groups[key]
         members = {key} | pointers[key]
         if 'ayah_keys' in row:
             declared = row['ayah_keys']
-            if not isinstance(declared, list) or len(declared) != len(set(declared)) or set(declared) != members:
+            if (not isinstance(declared, list)
+                    or any(not isinstance(k, str) for k in declared)
+                    or len(declared) != len(set(declared))
+                    or not members <= set(declared)
+                    or not (set(declared) - members) <= groups.keys()):
                 raise ValueError(f'Inconsistent group membership: {key}')
-        if not isinstance(row.get('text'), str) or not row['text'].strip():
+            members = set(declared)
+        html = row.get('text')
+        # Only the exact placeholder shapes observed in the bundled QUL data.
+        # Do not reinterpret arbitrary unreadable HTML or invalid text as absence.
+        placeholder = (not row or (set(row) <= {'text', 'ayah_keys'}
+                       and html == '<div class=ar lang=ar></div>'))
+        if allow_sparse and placeholder:
+            unavailable.append((key, tuple(sorted(members, key=parse_ayah_key))))
+            seen.update(members)
+            continue
+        if not isinstance(html, str) or not html.strip():
             raise ValueError(f'Missing Tafsir text: {key}')
+        text = readable_text(html)
+        if not text:
+            raise ValueError(f'Empty readable Tafsir: {key}')
+        passages.append(Passage(key, tuple(sorted(members, key=parse_ayah_key)), text, html))
+        seen.update(members)
+    if seen != set(tafsir):
+        raise ValueError('Parsed Tafsir coverage differs from supplied data.')
     collection = load_qul_quran_script(quran_path)
-    collection.add_tafsir_from_qul_json(tafsir_path, source)
     verses = {ayah.key: ayah.text for ayah in collection}
     if verses != {key: row['text'] for key, row in quran.items()}:
         raise ValueError('Parsed Quran differs from supplied text.')
-    passages = []
-    seen = set()
-    for entry in collection.unique_tafsir_entries(source):
-        if entry.group_key not in groups or set(entry.ayah_keys) != ({entry.group_key} | pointers[entry.group_key]):
-            raise ValueError(f'Unexpected parser group: {entry.group_key}')
-        if seen.intersection(entry.ayah_keys):
-            raise ValueError(f'Overlapping Tafsir groups: {entry.group_key}')
-        seen.update(entry.ayah_keys)
-        text = readable_text(entry.text)
-        if not text:
-            raise ValueError(f'Empty readable Tafsir: {entry.group_key}')
-        passages.append(Passage(entry.group_key, entry.ayah_keys, text, entry.text))
-    if seen != set(tafsir) or len(passages) != len(groups):
-        raise ValueError('Parsed Tafsir coverage differs from supplied data.')
-    return Snapshot(surahs, verses, tuple(passages), file_hash(quran_path), file_hash(tafsir_path))
+    return Snapshot(surahs, verses, tuple(passages), file_hash(quran_path), file_hash(tafsir_path), tuple(unavailable))

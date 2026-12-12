@@ -1,0 +1,29 @@
+# Draft: not approved by a bilingual Tafsir reviewer.
+code: ur
+name: Urdu
+register: clear formal modern Urdu in Perso-Arabic script, using familiar Islamic terminology
+honorifics:
+  "ﷺ": "صلی اللہ علیہ وسلم"
+  "صلى الله عليه وسلم": "صلی اللہ علیہ وسلم"
+  "عليه السلام": "علیہ السلام"
+  "رضي الله عنه": "رضی اللہ عنہ"
+  "رحمه الله": "رحمہ اللہ"
+fixed:
+  الله: اللہ
+  الرحمن: الرحمٰن
+  الرحيم: الرحیم
+  توحيد: توحید
+  شرك: شرک
+  تفسير: تفسیر
+  حديث: حدیث
+  إيمان: ایمان
+  سورة: سورت
+  سنة:
+    - {translation: سنت, when: Prophetic practice}
+    - {translation: سال, when: a period of time}
+style: |-
+  - Write idiomatic Urdu sentences, not Arabic syntax with Urdu spellings or Roman Urdu.
+  - Preserve distinctions between divine names, attributes and scholarly opinions; do not add theological explanations absent from the source.
+  - Translate quoted meanings faithfully and retain verse numbers, attribution, brackets, and footnotes. Use Western digits for citations.
+  - Arabic quotations may be retained when necessary and clearly marked with Quranic brackets; do not leave explanatory prose untranslated.
+  - Preserve honorifics and their gender and number as appropriate.

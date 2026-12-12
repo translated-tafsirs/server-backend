@@ -1,0 +1,2 @@
+# Local statistical language screening (Python 3.12+ recommended).
+lingua-language-detector>=2.0,<3

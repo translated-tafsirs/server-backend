@@ -1,0 +1,29 @@
+# Draft: not approved by a bilingual Tafsir reviewer.
+code: hi
+name: Hindi
+register: clear formal modern Hindi in Devanagari, using familiar Islamic terminology
+honorifics:
+  "ﷺ": "सल्लल्लाहु अलैहि व सल्लम"
+  "صلى الله عليه وسلم": "सल्लल्लाहु अलैहि व सल्लम"
+  "عليه السلام": "अलैहिस्सलाम"
+  "رضي الله عنه": "रज़ियल्लाहु अन्हु"
+  "رحمه الله": "रहिमहुल्लाह"
+fixed:
+  الله: अल्लाह
+  الرحمن: अर-रहमान
+  الرحيم: अर-रहीम
+  توحيد: तौहीद
+  شرك: शिर्क
+  تفسير: तफ़्सीर
+  حديث: हदीस
+  إيمان: ईमान
+  سورة: सूरह
+  سنة:
+    - {translation: सुन्नत, when: Prophetic practice}
+    - {translation: वर्ष, when: a period of time}
+style: |-
+  - Write fluent Hindi prose in Devanagari, not Romanized Hindi or Urdu script.
+  - Preserve distinctions between divine names, attributes and scholarly opinions; do not add theological explanations absent from the source.
+  - Translate quoted meanings faithfully and retain verse numbers, attribution, brackets, and footnotes. Use Western digits for citations.
+  - Retain Arabic only when explicitly needed as a marked quotation; do not leave explanatory prose untranslated.
+  - Preserve honorifics and their gender and number as appropriate.

@@ -49,6 +49,14 @@ def persist_snapshot(snapshot, *, slug, name, author='', source_url=''):
     old_hash = source.metadata.get('tafsir_sha256')
     if old_hash and old_hash != snapshot.tafsir_sha256:
         raise ValueError(f'Source {slug} already has a different snapshot; use an explicit revision workflow.')
+    unavailable = {key: list(members) for key, members in snapshot.unavailable}
+    if source.metadata.get('unavailable_groups', {}) != unavailable:
+        if source.entries.exists() or 'unavailable_groups' in source.metadata:
+            raise ValueError('Existing availability differs; use an explicit corpus revision workflow.')
+    if unavailable:
+        source.metadata = {**source.metadata, 'unavailable_groups': unavailable,
+                           'availability_policy': 'qul-placeholder-v1'}
+        source.save(update_fields=['metadata'])
     old_entries = {e.group_key: e for e in source.entries.all()}
     incoming_keys = {p.group_key for p in snapshot.passages}
     if set(old_entries) - incoming_keys:

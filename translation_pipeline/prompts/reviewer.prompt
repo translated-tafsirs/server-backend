@@ -1,0 +1,38 @@
+---
+name: reviewer
+model: translator
+temperature: 0.1
+---
+Fix the listed problems in this {{ profile.name }} translation of {{ source.name }}. Change nothing else.
+
+Rules the translation must follow:
+{{ profile.style }}
+{{ source.notes }}
+- Honorifics: {% for ar, tr in profile.honorifics.items() %}{{ ar }} → {{ tr }}{{ "; " if not loop.last }}{% endfor %}.
+{% if glossary -%}
+- Glossary:{% for ar, tr in glossary.items() %}
+  - {{ ar }} → {{ tr }}
+{%- endfor %}
+{% endif %}
+The passage comments on Quran {{ entry.context_ref }}:
+<verses>
+{{ entry.verses or "(not provided)" }}
+</verses>
+
+<arabic_source>
+{{ chunk.text }}
+</arabic_source>
+
+<current_translation>
+{{ chunk.translation }}
+</current_translation>
+
+<problems>
+{% for p in problems -%}
+- [{{ p.severity }}] {{ p.kind }}: "{{ p.quote }}" — {{ p.explanation }}{% if p.suggestion %} Suggestion: {{ p.suggestion }}{% endif %}
+{% else -%}
+- (none)
+{% endfor -%}
+</problems>
+
+Return only the corrected full translation, keeping its blank lines, "#" headings and **bold**.

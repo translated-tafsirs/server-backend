@@ -49,3 +49,13 @@ class IngestionTests(TestCase):
         with self.assertRaises(ValueError):
             self.persist(invalid)
         self.assertFalse(Surah.objects.filter(pk=2).exists())
+
+    def test_overlapping_ayah_memberships_persist(self):
+        snapshot = replace(self.snapshot, passages=(
+            Passage('1:1', ('1:1', '1:2'), 'First passage', '<p>First passage</p>'),
+            Passage('1:2', ('1:2',), 'Second passage', '<p>Second passage</p>'),
+        ))
+        self.persist(snapshot)
+        self.assertEqual(TafsirEntry.objects.filter(ayahs__number=2).count(), 2)
+        self.assertEqual(TafsirEntryAyah.objects.count(), 3)
+        self.assertEqual(self.persist(snapshot)['links'], 0)

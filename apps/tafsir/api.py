@@ -96,3 +96,15 @@ def get_tafsir_entry(request, entry_id: int):
         entry_queryset(),
         pk=entry_id,
     )
+
+@router.get("/availability/{source_slug}/{surah_number}/{ayah_number}")
+def commentary_availability(request, source_slug: str, surah_number: int, ayah_number: int):
+    """Distinguish imported prose from known placeholders and absent coverage."""
+    source = get_object_or_404(TafsirSource, slug=source_slug)
+    ayah = get_object_or_404(Ayah, surah_id=surah_number, number=ayah_number)
+    groups = list(source.entries.filter(ayahs=ayah).order_by('group_key').values_list('group_key', flat=True))
+    unavailable = [key for key, members in source.metadata.get('unavailable_groups', {}).items()
+                   if ayah.verse_key in members]
+    return {'source': source.slug, 'ayah_key': ayah.verse_key,
+            'status': 'available' if groups else 'source_unavailable' if unavailable else 'not_in_imported_corpus',
+            'available_groups': groups, 'unavailable_groups': sorted(unavailable)}

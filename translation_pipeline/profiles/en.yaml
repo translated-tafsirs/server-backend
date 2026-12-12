@@ -1,0 +1,39 @@
+# English style sheet, shown to every prompt as `profile`. Keep it short:
+# every line here is read on every call, and examples get copied.
+
+code: en
+name: English
+register: formal, readable academic English
+honorifics:
+  "ﷺ": "peace and blessings be upon him"
+  "صلى الله عليه وسلم": "peace and blessings be upon him"
+  "عليه السلام": "peace be upon him"
+  "عليها السلام": "peace be upon her"
+  "رضي الله عنه": "may Allah be pleased with him"
+  "رحمه الله": "may Allah have mercy on him"
+# Fixed renderings, added to the glossary at the start of every run. Like
+# any glossary term, a prompt sees one only when the word occurs in its
+# passage. Untranslated terms are in IJMES transliteration. A term with
+# several senses lists each with when it applies; the translator picks.
+fixed:
+  الله: Allah
+  الرحمن: All-Merciful
+  الرحيم: Ever-Merciful
+  توحيد: tawḥīd
+  شرك: shirk
+  تفسير: tafsīr
+  حديث: ḥadīth
+  فقه: fiqh
+  إسناد: isnād
+  إجماع: ijmāʿ
+  إيمان: īmān
+  سورة: surah
+  سنة:
+    - {translation: sunnah, when: "the Prophet's practice, or a practice laid down"}
+    - {translation: year, when: a period of time}
+style: |-
+  - Use English words wherever English has them (prayer, disbelief, recitation); transliterate a term only when English has no equivalent.
+  - No Arabic script, and no transliteration in parentheses after words.
+  - Names in their common English spelling, without diacritics.
+  - Verse citations stay where the source has them, in the same brackets, with the surah name in plain spelling and Western digits: [الحجر: ٨٧] becomes [al-Hijr: 87].
+  - Use curly quotation marks.

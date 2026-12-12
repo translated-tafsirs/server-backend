@@ -25,6 +25,7 @@ class Command(BaseCommand):
         parser.add_argument('--author', default='')
         parser.add_argument('--source-url', default='')
         parser.add_argument('--dry-run', action='store_true')
+        parser.add_argument('--allow-sparse', action='store_true', help='Record known QUL blank placeholders as unavailable; never translate them.')
 
     def handle(self, *args, **options):
         slug = options['source']
@@ -36,9 +37,11 @@ class Command(BaseCommand):
                 URLValidator()(options['source_url'])
                 if len(options['source_url']) > 500:
                     raise ValueError('Source URL too long.')
-            snapshot = load_snapshot(options['quran'], options['tafsir'], slug, options['surahs'])
+            snapshot = load_snapshot(options['quran'], options['tafsir'], slug, options['surahs'], allow_sparse=options['allow_sparse'])
             self.stdout.write(f'Validated: {len(snapshot.surahs)} Surahs, {len(snapshot.verses)} Ayahs, '
                 f'{len(snapshot.passages)} Tafsir entries, {sum(len(p.ayah_keys) for p in snapshot.passages)} links.')
+            if snapshot.unavailable:
+                self.stdout.write(f'Unavailable source groups: {len(snapshot.unavailable)} (recorded, not translated).')
             if options['dry_run']:
                 self.stdout.write(self.style.SUCCESS('Dry run complete. No content was written.'))
                 return

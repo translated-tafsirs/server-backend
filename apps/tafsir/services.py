@@ -133,9 +133,10 @@ def register_segments(
 
     if existing:
 
+        # Existing IDs are immutable, including IDs registered before the
+        # current naming convention. Compare boundaries and order, not names.
         def signature(segment):
             return (
-                segment.segment_id,
                 segment.segment_order,
                 segment.segment_kind,
                 segment.source_arabic,
