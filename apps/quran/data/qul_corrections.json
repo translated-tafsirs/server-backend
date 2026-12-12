@@ -49,6 +49,12 @@
           "31:5"
         ],
         "reason": "31:1 declares 31:1-6, but 31:6 starts its own passage (31:6-10) and only 31:2-5 point to 31:1. The text explains 31:1-5 and only quotes 31:6 in passing."
+      },
+      {
+        "op": "blank_text",
+        "group": "31:6",
+        "before": "3470",
+        "reason": "The 31:6-10 passage holds only the number 3470, not commentary; treat it as blank, like a passage where the author wrote nothing."
       }
     ]
   }

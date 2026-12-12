@@ -47,6 +47,16 @@ class CorrectionTests(SimpleTestCase):
                                  '1:3': {'text': 'b', 'ayah_keys': keys(1, 3, 4)}, '1:4': '1:3'})
         validate_tafsir_groups(fixed, set(keys(1, 1, 4)))
 
+    def test_blank_text(self):
+        tafsir = {'1:1': {'text': '<div class=ar lang=ar><p>3470</p></div>'}}
+        fixed, _ = apply_corrections(tafsir, 'abc', self.write([{
+            'op': 'blank_text', 'group': '1:1', 'before': '3470', 'reason': 'r'}]))
+        self.assertEqual(fixed['1:1']['text'], '')
+        tafsir['1:1']['text'] = '<p>Real commentary</p>'
+        with self.assertRaisesMessage(ValueError, "expected the text '3470'"):
+            apply_corrections(tafsir, 'abc', self.write([{
+                'op': 'blank_text', 'group': '1:1', 'before': '3470', 'reason': 'r'}]))
+
     def test_changed_file_is_refused(self):
         tafsir = {'1:1': {'text': 'a', 'ayah_keys': keys(1, 1, 2)}, '1:2': '1:1'}
         with self.assertRaisesMessage(ValueError, 'no longer matches the file'):

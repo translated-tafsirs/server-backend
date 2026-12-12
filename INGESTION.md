@@ -73,10 +73,11 @@ A few QUL exports group ayahs inconsistently: a passage claims an ayah that also
 |---|---|---|---|
 | `tafsir-as-saadi.json` | 38:49 | Filed under 38:49, but its text starts at `{50}`. 38:49 is explained in the 38:48 passage, which declares 38:48–49 | Move the passage to 38:50 (38:50–54); 38:49 points to 38:48 |
 | `tafsir-ibn-uthaymeen.json` | 31:1 | Declares 31:1–6, but 31:6 starts its own passage, and only 31:2–5 point to 31:1 | Declare 31:1–5 |
+| `tafsir-ibn-uthaymeen.json` | 31:6 | The 31:6–10 passage holds only the number `3470`, not commentary | Blank, so the reader shows "no passage" for 31:6–10 |
 
-To add one, find the passage from the error, read the text to see which ayahs it really explains, and add an entry under the file's SHA-256 (`sha256sum tafsirs/<file>`). Use `set_ayah_keys` when a passage's ayah list is wrong, and `move_group` when a passage is filed under the wrong first ayah. Each entry needs a `reason`.
+To add one, find the passage from the error, read the text to see which ayahs it really explains, and add an entry under the file's SHA-256 (`sha256sum tafsirs/<file>`). Use `set_ayah_keys` when a passage's ayah list is wrong, `move_group` when a passage is filed under the wrong first ayah, and `blank_text` when a passage holds a placeholder instead of commentary. Each entry needs a `reason`.
 
-Known content problems that don't stop the import are not corrected. In Ibn Uthaymeen, the 31:6 passage (31:6–10) contains only the number `3470`, and the 31:1 passage opens with the commentary on 30:60, which is blank.
+The scholar's text is never edited. In Ibn Uthaymeen, the 31:1 passage still opens with the commentary on 30:60, which is blank.
 
 ## Importing a translation
 

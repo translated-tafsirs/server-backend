@@ -15,6 +15,10 @@ Supported operations:
     A passage is filed under the wrong first ayah. Move it from ``group``
     to ``to``, make ``to``'s ayah list ``ayah_keys`` (its other ayahs point
     to ``to``), and point ``group`` to ``point_to``.
+``blank_text``
+    A passage holds a placeholder instead of commentary. If its readable
+    text is exactly ``before``, make it blank, like a passage where the
+    author wrote nothing.
 """
 
 import copy
@@ -50,7 +54,16 @@ def _move_group(tafsir, fix):
     tafsir[old] = fix['point_to']
 
 
-OPERATIONS = {'set_ayah_keys': _set_ayah_keys, 'move_group': _move_group}
+def _blank_text(tafsir, fix):
+    from .qul_import import readable_text
+
+    row = tafsir.get(fix['group'])
+    if not isinstance(row, dict) or readable_text(row.get('text', '')) != fix['before']:
+        _fail(fix, f"expected the text {fix['before']!r}")
+    row['text'] = ''
+
+
+OPERATIONS = {'set_ayah_keys': _set_ayah_keys, 'move_group': _move_group, 'blank_text': _blank_text}
 
 
 def apply_corrections(tafsir, sha256, corrections=None):
