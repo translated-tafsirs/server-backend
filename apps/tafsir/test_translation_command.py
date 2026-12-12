@@ -88,7 +88,14 @@ class TranslationCommandTests(TestCase):
             audit_dir = manifest.parent / 'runs' / run_id
             self.assertEqual(json.loads((audit_dir/'job.json').read_text())['status'], 'completed')
             self.assertTrue((audit_dir/'run_report.json').exists())
-            self.assertEqual(json.loads((audit_dir/'segment_results.json').read_text()), result)
+            self.assertEqual(
+                json.loads(
+                    (audit_dir / "segment_results.json").read_text(
+                        encoding="utf-8"
+                    )
+                ),
+                result,
+            )
             response = self.client.get(f'/api/v1/translations/by-entry/{self.entry.pk}', {'language': lang})
             self.assertEqual(response.status_code, 200)
             self.assertEqual([i['text'] for i in response.json()['items']], [r['translation'] for r in result['segments']])
