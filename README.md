@@ -36,7 +36,7 @@ It has two parts:
 ### 1. Prerequisites
 
 - Python 3.12 or newer
-- PostgreSQL 14 or newer
+- PostgreSQL 14 or newer (step 3 shows how to install and start it)
 
 ### 2. Install
 
@@ -58,16 +58,81 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-### 3. Create the database
+### 3. Start PostgreSQL and create the database
 
-Create a database user and database that match your `.env`. The user needs `CREATEDB` so that the tests can create a temporary test database:
+#### 3a. Install and start PostgreSQL
+
+Pick the option for your machine. Each one installs PostgreSQL 16 and starts it on port `5432`.
+
+**macOS (Homebrew):**
+
+```bash
+brew install postgresql@16
+brew services start postgresql@16
+```
+
+**Ubuntu / Debian:**
+
+```bash
+sudo apt install postgresql
+sudo systemctl enable --now postgresql
+```
+
+**Windows:** install PostgreSQL 16 with the installer from <https://www.postgresql.org/download/windows/>, and note the password you choose for the `postgres` user. The installer runs PostgreSQL as a Windows service that starts automatically. To start it by hand:
+
+```powershell
+Start-Service postgresql-x64-16
+```
+
+**Docker (any system):** this also creates the database and user from step 3b, so you can skip that step.
+
+```bash
+docker run --name tafsir-db -d -p 5432:5432 \
+  -e POSTGRES_USER=tafsir -e POSTGRES_PASSWORD=change-me -e POSTGRES_DB=tafsir \
+  -v tafsir-db:/var/lib/postgresql/data postgres:16
+```
+
+After a restart, start the database again with the same tool:
+
+- **macOS:** `brew services start postgresql@16`
+- **Ubuntu / Debian:** `sudo systemctl start postgresql`
+- **Docker:** `docker start tafsir-db`
+
+#### 3b. Create the database and user
+
+Open a PostgreSQL shell as an administrator:
+
+- **macOS:** `psql postgres`
+- **Ubuntu / Debian:** `sudo -u postgres psql`
+- **Windows:** `psql -U postgres`
+
+Then run the following. The user needs `CREATEDB` so that the tests can create a temporary test database:
 
 ```sql
 CREATE USER tafsir WITH PASSWORD 'change-me' CREATEDB;
 CREATE DATABASE tafsir OWNER tafsir;
+\q
 ```
 
-Then edit `.env`: set `SECRET_KEY` and the `DB_*` values (see [Configuration](#configuration)).
+#### 3c. Point the project at it
+
+Edit `.env` (see [Configuration](#configuration)). Set `SECRET_KEY`, and set the database values to match the user and database you created:
+
+```
+DB_NAME=tafsir
+DB_USER=tafsir
+DB_PASSWORD=change-me
+DB_HOST=localhost
+DB_PORT=5432
+```
+
+Check that the connection works:
+
+```bash
+psql -h localhost -U tafsir -d tafsir -c "SELECT 1;"
+```
+
+Once the server is running (step 4), <http://localhost:8000/api/v1/ready> should report `"database": "connected"`.
 
 ### 4. Migrate, load data and run
 
