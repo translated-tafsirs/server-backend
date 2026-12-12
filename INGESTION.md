@@ -44,10 +44,10 @@ Each import passes the same Quran file. Surahs and ayahs are created by the firs
 
 | Option | Required | Meaning |
 |---|---|---|
-| `--quran` | yes | Path to the Quran JSON |
+| `--quran` | Arabic only | Path to the Quran JSON |
 | `--tafsir` | yes | Path to the Tafsir JSON |
 | `--source` | yes | Stable slug for the Tafsir source, used in the API (`?source=`) |
-| `--name` | yes | Display name of the Tafsir |
+| `--name` | Arabic only | Display name of the Tafsir |
 | `--author` | no | Author name |
 | `--source-url` | no | Link to the original source |
 | `--surahs` | no | Surah names JSON. Defaults to `apps/quran/data/surahs.json` |
@@ -59,6 +59,39 @@ Each import passes the same Quran file. Surahs and ayahs are created by the firs
 - **Changes are refused.** A changed snapshot of an existing source is rejected rather than silently overwriting content.
 - **One at a time.** Do not run imports in parallel.
 - **Supported formats.** The loader validates the ayah-by-ayah Quran format and the object/pointer Tafsir format used by the files above. It does not cover every QUL export variant.
+
+## Importing a translation
+
+A translation of an imported Tafsir uses **the same file format** as the Arabic files: ayah keys mapped to `{"text": ..., "ayah_keys": [...]}` groups or to pointers. Import it with the same command, adding `--language`:
+
+    python manage.py import_qul --tafsir path/to/english-ibn-kathir.json --source ibn-kathir --language en --dry-run
+
+Remove `--dry-run` to write. `--source` must be an Arabic source that is already imported. `--quran`, `--name`, `--author` and `--source-url` are not needed.
+
+### What it does
+
+- **Matches passages.** Each translated group is matched to the Arabic entry with the same group key and the same ayahs.
+- **One segment per passage.** Each matched entry gets one segment covering its whole Arabic text, for example `ibn-kathir:2:255:seg-001`. An existing segment like that is reused, so other languages share it.
+- **Pending translations.** Each passage is registered as version 1 of a translation with no author, status `pending`. It appears in the reader as "Not reviewed yet" and in the review queue for reviewers of that language. The original HTML and the file's SHA-256 are kept in the revision's QA report.
+
+### Options
+
+| Option | Meaning |
+|---|---|
+| `--language` | Language of the file (`en`, `ha`, `sd`, ...). `ar`, the default, imports an Arabic source as above |
+| `--skip-mismatched` | Import the groups that match and skip the rest, instead of stopping |
+| `--dry-run` | Validate and report. Nothing is written |
+
+### Checks
+
+The dry run reports all of these before anything is written:
+
+- **Different grouping.** QUL files can group ayahs differently between languages. Groups that don't match an Arabic entry stop the import and are listed. `--skip-mismatched` imports the rest.
+- **Already split.** An Arabic entry already split into several segments can't take a whole-passage translation. It is treated like a grouping mismatch.
+- **Changed text.** If a group already has a translation in that language with different version 1 text, the import is refused. Changes go through review, not re-import. Re-running the same file is a no-op.
+- **Unknown language.** Codes must look like `en`, `zh-Hant` or `pt-BR`. A language that isn't active in the admin (**Content › Languages**) is imported with a warning, because the reader won't offer it until it is added there.
+
+The import of a full source (about 1,900 passages) takes under a minute.
 
 ## Data notes
 

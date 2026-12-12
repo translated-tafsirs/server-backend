@@ -78,3 +78,110 @@ def persist_snapshot(snapshot, *, slug, name, author='', source_url=''):
                 new_links.append(TafsirEntryAyah(entry=entry, ayah=ayahs[key], position=position))
     TafsirEntryAyah.objects.bulk_create(new_links, batch_size=500)
     return {'surahs': len(new_surahs), 'ayahs': len(new_ayahs), 'entries': len(new_entries), 'links': len(new_links)}
+
+
+def match_translation(snapshot, *, slug):
+    """Pair translated passages with the Arabic entries of an imported source.
+
+    Returns (matched, mismatched). matched is a list of (entry, passage).
+    mismatched is a list of (passage, reason): the file groups those ayahs
+    differently from the Arabic source, or the Arabic entry is already split
+    into several segments, so one translation cannot cover it.
+    """
+    try:
+        source = TafsirSource.objects.get(slug=slug)
+    except TafsirSource.DoesNotExist:
+        raise ValueError(f'Tafsir source {slug} is not imported. Import the Arabic Tafsir first.') from None
+    if source.language != 'ar':
+        raise ValueError(f'Source {slug} is not Arabic.')
+    entries = {e.group_key: e for e in source.entries.prefetch_related('ayah_links__ayah', 'segments')}
+    matched, mismatched = [], []
+    for passage in snapshot.passages:
+        entry = entries.get(passage.group_key)
+        if entry is None or {link.ayah.verse_key for link in entry.ayah_links.all()} != set(passage.ayah_keys):
+            mismatched.append((passage, MISMATCH_GROUPING))
+            continue
+        segments = list(entry.segments.all())
+        if segments and not (len(segments) == 1 and segments[0].source_arabic == entry.source_arabic):
+            mismatched.append((passage, MISMATCH_SEGMENTED))
+            continue
+        matched.append((entry, passage))
+    return matched, mismatched
+
+
+MISMATCH_GROUPING = 'grouped differently from the Arabic source'
+MISMATCH_SEGMENTED = 'already split into several segments'
+
+
+def describe_mismatches(mismatched, limit=10):
+    lines = []
+    for reason in (MISMATCH_GROUPING, MISMATCH_SEGMENTED):
+        passages = [p for p, r in mismatched if r == reason]
+        if not passages:
+            continue
+        shown = ', '.join(p.group_key if len(p.ayah_keys) == 1 else f'{p.ayah_keys[0]}-{p.ayah_keys[-1]}'
+                          for p in passages[:limit])
+        more = f' and {len(passages) - limit} more' if len(passages) > limit else ''
+        lines.append(f'{len(passages)} {reason}: {shown}{more}.')
+    return ' '.join(lines)
+
+
+def find_conflicts(matched, language):
+    """Group keys whose imported (version 1) text differs from this file."""
+    from apps.reviews.models import TranslationRevision
+
+    wanted = {entry.pk: passage for entry, passage in matched}
+    first = (TranslationRevision.objects
+             .filter(version=1, translation__language=language, translation__segment__entry_id__in=wanted)
+             .values_list('translation__segment__entry_id', 'text'))
+    return sorted((wanted[pk].group_key for pk, text in first if text != wanted[pk].text),
+                  key=lambda key: tuple(map(int, key.split(':'))))
+
+
+@transaction.atomic
+def persist_translation(snapshot, *, slug, language, skip_mismatched=False):
+    """Register each matched passage as a pending translation of one segment
+    covering the whole Arabic entry. Re-running is safe; changed text is refused."""
+    from apps.reviews.models import Translation
+    from apps.reviews.services import get_verification_service
+    from apps.tafsir.services import SegmentInput, register_segments
+    from verification.errors import ReviewError
+
+    matched, mismatched = match_translation(snapshot, slug=slug)
+    if mismatched and not skip_mismatched:
+        raise ValueError(describe_mismatches(mismatched) + ' Use --skip-mismatched to import the rest.')
+    service = get_verification_service()
+    counts = {'segments': 0, 'translations': 0, 'unchanged': 0, 'skipped_mismatched': len(mismatched)}
+    for entry, passage in matched:
+        # match_translation only lets through entries with no segments or one whole-entry segment.
+        segment = next(iter(entry.segments.all()), None)
+        if segment is None:
+            try:
+                segment = register_segments(tafsir_source=slug, group_key=entry.group_key,
+                                            segments=[SegmentInput(entry.source_arabic, 'entry')])[0]
+            except ReviewError as exc:
+                raise ValueError(f'{entry.group_key}: {exc}') from exc
+            counts['segments'] += 1
+        existing = Translation.objects.filter(segment=segment, language=language).first()
+        if existing is not None:
+            first = existing.revisions.get(version=1)
+            if first.text != passage.text:
+                raise ValueError(f'{entry.group_key}: a different {language} translation is already imported; '
+                                 'changes go through review, not re-import.')
+            counts['unchanged'] += 1
+            continue
+        try:
+            service.register({
+                'segment_id': segment.segment_id,
+                'source_arabic': segment.source_arabic,
+                'language': language,
+                'translation': passage.text,
+                'tafsir_source': slug,
+                'group_key': entry.group_key,
+                'source_html': passage.html,
+                'import': {'provider': 'QUL', 'file_sha256': snapshot.sha256},
+            }, language)
+        except ReviewError as exc:
+            raise ValueError(f'{entry.group_key}: {exc}') from exc
+        counts['translations'] += 1
+    return counts

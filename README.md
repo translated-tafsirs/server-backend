@@ -200,6 +200,13 @@ python manage.py import_qul --quran imlaei-script-ayah-by-ayah.json \
 # Then run again without --dry-run
 ```
 
+To load a **translation** of an imported source, use the same command and file format with `--language`. Each Tafsir passage becomes a pending translation in the review queue:
+
+```bash
+python manage.py import_qul --tafsir path/to/english-ibn-kathir.json \
+  --source ibn-kathir --language en --dry-run
+```
+
 Imports are idempotent: re-running one creates no duplicates. See **[INGESTION.md](INGESTION.md)** for every option, the full list of source files and notes on the data.
 
 ---
@@ -373,7 +380,7 @@ Tests run against a temporary PostgreSQL database that is created and destroyed 
   - Reviewer comments on a change are not supported. The change page shows reviewer reports instead.
 - **Reviewer applications** send only the chosen languages. The wizard's Arabic question and short check are not stored.
 - **User names** depend on Quran ID sharing them. If it grants only `openid`, or the profile has no name, the header shows "My account".
-- **Translation segments.** `import_qul` loads Quran and Tafsir text but does not create translation segments. The review and public translation endpoints stay empty until translations are registered.
+- **Translation segments.** Translations imported with `import_qul --language` use one segment per Tafsir passage. Splitting passages into smaller segments (`register_segments`) has no command or endpoint yet.
 - **Not production-ready.** `ALLOWED_HOSTS` is hard-coded, and HSTS and HTTPS redirect are not configured (see [Deployment](#deployment)).
 
 ---
