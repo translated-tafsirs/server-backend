@@ -13,7 +13,7 @@
   var back = T.param('back');
   if (back && /^[\w-]+\.html(\?.*)?$/.test(back)) $('[data-back]').href = back;
 
-  function render() { diff.innerHTML = T.wordDiff(curEl.dataset.text, ta.value); cnt.textContent = ta.value.length + ' / 2,000'; }
+  function render() { diff.innerHTML = T.wordDiff(curEl.dataset.text, ta.value); cnt.textContent = ta.value.length.toLocaleString() + (ta.value.length === 1 ? ' character' : ' characters'); }
   ta.addEventListener('input', render);
   var sw = $('[data-arabic-switch]'), ar = $('.current-ar');
   sw.addEventListener('change', function () { ar.hidden = !sw.checked; });
@@ -22,11 +22,26 @@
   function isReviewerFor(code) {
     return !!acc && (acc.reviewer_languages || []).some(function (l) { return l.language === code; });
   }
+  /* Reviewers build on the newest version, even one that is waiting or was
+     sent back: the server only accepts a fix based on the newest version. */
+  function newest(t) {
+    if (!isReviewerFor(t.language)) return Promise.resolve(t);
+    return T.api.get('/reviews/translations/' + encodeURIComponent(t.id)).then(function (d) {
+      var r = d.latest_revision, c = {}; Object.keys(t).forEach(function (k) { c[k] = t[k]; });
+      c.version = r.version; c.text = r.text; c.latest_status = r.status;
+      return c;
+    }).catch(function () { return t; });
+  }
   function show(t) {
+    return newest(t).then(draw);
+  }
+  function draw(t) {
     current = t;
     var L = langs[t.language] || { name: t.language, direction: 'ltr' };
     $('[data-sub]').textContent = L.name + ' · ' + t.segment_id + ' · part ' + t.segment_order;
-    $('[data-status]').textContent = t.verified ? 'Reviewed translation' : 'AI translation, not yet reviewed';
+    $('[data-status]').textContent = t.latest_status === 'rejected' ? 'Version ' + t.version + ', sent back by a maintainer'
+      : t.latest_status === 'pending' && t.version > 1 ? 'Version ' + t.version + ', a fix waiting for review'
+      : t.verified ? 'Reviewed translation' : 'AI translation, not yet reviewed';
     curEl.dataset.text = t.text; curEl.textContent = t.text; curEl.dir = L.direction; curEl.lang = t.language;
     ar.textContent = t.source_arabic;
     ta.value = t.text; ta.dir = L.direction; ta.lang = t.language;

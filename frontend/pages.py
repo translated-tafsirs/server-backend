@@ -4,6 +4,7 @@ CSS/JS for each page. Generated from translated-tafsirs/ui, then edited.
 
 PAGES = {
     'about': {'title': 'About', 'nav': 'about', 'css': ['landing', 'info'], 'js': []},
+    'ai-review': {'title': 'AI translation review', 'nav': 'review', 'css': ['reviewer', 'review'], 'js': ['review']},
     'become-a-reviewer': {'title': 'Become a reviewer', 'nav': 'reviewer', 'css': ['reviewer'], 'js': ['reviewer']},
     'change': {'title': 'Change', 'nav': 'review', 'css': ['reviewer', 'review'], 'js': ['review']},
     'contact': {'title': 'Contact the team', 'nav': 'none', 'css': ['info'], 'js': ['info']},

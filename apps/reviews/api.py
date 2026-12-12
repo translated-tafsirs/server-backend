@@ -25,6 +25,7 @@ from .workflow import (
 )
 
 from .selectors import (
+    describe_segment,
     get_review_translation,
     pending_queue,
     maintainer_reports,
@@ -69,16 +70,26 @@ def review_health(request):
 def list_pending(
     request,
     language: str | None = None,
+    view: str | None = None,
+    status: str = "open",
+    sort: str = "passage",
     offset: int = 0,
     limit: int = 50,
 ):
 
+    # view: "drafts" (the AI version, not yet edited by a person) or
+    # "changes" (a person has proposed a new version); omit for both
+    # status: open, reported, approved, sent_back or all
+    # sort: passage (surah and ayah order) or recent (last activity first)
     with handle_review_errors():
 
         return paginate(
             pending_queue(
                 request.user,
                 language,
+                view,
+                status,
+                sort,
             ),
             offset,
             limit,
@@ -120,6 +131,7 @@ def translation_details(
             "segment_id": translation.segment_id,
             "language": translation.language,
             "source_arabic": translation.source_arabic,
+            **describe_segment(record.segment),
 
             "latest_revision": serialize_revision(
                 translation.revisions[-1]

@@ -36,9 +36,7 @@
 .rv textarea { padding: 12px 14px; min-height: 83px; width: 100%; background: var(--bg-raised); border: 1px solid var(--border-input); border-radius: 8px; font: 400 15px/24px var(--font-ui); color: var(--text-primary); }
 .rv textarea:focus { outline: 2px solid var(--border-focus); outline-offset: 1px; }
 .rv .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-.rv .check { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; background: var(--bg-raised); border: 1px solid var(--border-default); border-radius: 12px; font: 500 14px/22px var(--font-ui); cursor: pointer; }
-.rv .check input { width: 20px; height: 20px; accent-color: var(--action-primary); margin-top: 1px; }
-.rv .check input:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.rv .check { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; background: var(--bg-raised); border: 1px solid var(--border-default); border-radius: 12px; font: 500 14px/22px var(--font-ui); cursor: pointer; }
 dialog.dlg { margin: auto; width: min(520px, calc(100vw - 40px)); padding: 28px; border: 1px solid var(--border-default); border-radius: 16px; background: var(--bg-raised); color: var(--text-primary); }
 dialog.dlg::backdrop { background: rgba(20, 30, 25, .45); }
 dialog.dlg h2 { font: 600 24px/32px var(--font-display); margin-bottom: 8px; }
@@ -54,3 +52,14 @@ dialog.dlg .row { margin-top: 16px; }
 @media (max-width: 820px) { .trio, .sel-grid { grid-template-columns: 1fr; } .box { height: auto; min-height: 180px; } .rv h1 { font-size: 28px; line-height: 36px; } .qcard { flex-direction: column; align-items: flex-start; } }
 .banner { padding: 14px 18px; border: 1px solid var(--status-reviewed); border-radius: 12px; background: var(--bg-muted); font: 400 15px/24px var(--font-ui); }
 .banner a { color: var(--text-link); }
+.qtabs { display: flex; gap: 24px; border-bottom: 1px solid var(--border-default); }
+.qtabs a { padding: 0 0 12px; margin-bottom: -1px; font: 500 15px/22px var(--font-ui); color: var(--text-muted); text-decoration: none; border-bottom: 2px solid transparent; }
+.qtabs a:hover { color: inherit; }
+.qtabs a[aria-current=page] { color: inherit; border-bottom-color: var(--action-primary); }
+.qbar { display: flex; justify-content: space-between; align-items: center; gap: 12px 16px; flex-wrap: wrap; }
+.qsort { display: flex; align-items: center; gap: 8px; font: 500 14px/20px var(--font-ui); color: var(--text-muted); }
+.qsort select { min-height: 38px; padding: 0 12px; border: 1px solid var(--border-input); border-radius: 10px; background: var(--bg-raised); font: 500 14px/1 var(--font-ui); color: inherit; }
+.qmore { align-self: center; }
+.pill--Sent { color: var(--status-unreviewed); border-color: var(--status-unreviewed); }
+.rv .list { display: flex; flex-direction: column; gap: 12px; }
+.cm .row { margin-top: 10px; }
