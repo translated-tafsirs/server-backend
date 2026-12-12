@@ -16,6 +16,7 @@ from django.http import JsonResponse
 
 from verification.errors import Conflict, InvalidInput
 
+from .authentication import display_name
 from .models import ReviewerProfile
 from .schemas import (
     AccountSchema,
@@ -54,6 +55,9 @@ def serialize_account(user):
     return {
         "id": user.pk,
         "username": user.username,
+
+        # The name shared by Quran ID, if any (None otherwise).
+        "display_name": display_name(user),
 
         "quran_connected": (
             user.quran_subject is not None

@@ -4,6 +4,15 @@
   var T = window.TT;
 
   /* Sign in: Quran ID through the backend, then back to the page the reader came from. */
+  /* Sign-in came back with a problem (set by /auth/quran/callback/). */
+  var errBox = document.querySelector('[data-signin-error]');
+  var ERRORS = {
+    failed: 'Sign-in didn’t finish. This can happen if it was started twice or took too long. Please try again.',
+    denied: 'This Quran ID account can’t sign in here. Contact the team if you think this is wrong.',
+    unavailable: 'Sign-in is unavailable right now. Please try again later.'
+  };
+  if (errBox && ERRORS[T.param('error')]) { errBox.textContent = ERRORS[T.param('error')]; errBox.hidden = false; }
+
   var si = document.querySelector('[data-signin]');
   if (si) si.addEventListener('click', function () {
     var next = T.param('next') || 'surahs.html';

@@ -74,3 +74,57 @@ def get_or_create_quran_user(
         )
 
     return user
+
+def sign_in_scope() -> str:
+    """Scopes to request from Quran ID.
+
+    ``QURAN_ID_SCOPE`` wins if set. Otherwise ``openid profile`` when the
+    provider's discovery document lists ``profile``, so that a name can be
+    shown, and plain ``openid`` if it does not or cannot be read.
+    """
+
+    if settings.QURAN_ID_SCOPE:
+        return settings.QURAN_ID_SCOPE
+
+    try:
+        metadata = oauth.quran.load_server_metadata()
+    except Exception:
+        return "openid"
+
+    supported = metadata.get("scopes_supported") or []
+
+    return "openid profile" if "profile" in supported else "openid"
+
+
+def _clean(value, limit=150) -> str:
+    return value.strip()[:limit] if isinstance(value, str) else ""
+
+
+def names_from_claims(claims) -> tuple[str, str]:
+    """(first name, last name) from standard OpenID Connect claims."""
+
+    first = _clean(claims.get("given_name"))
+    last = _clean(claims.get("family_name"))
+
+    if not first and not last:
+        name = _clean(claims.get("name"), 300)
+        if name:
+            first, _, last = name.partition(" ")
+            first, last = first[:150], last.strip()[:150]
+
+    return first, last
+
+
+def update_names(user, first: str, last: str) -> None:
+    """Store the name Quran ID shared; keep the old one if none was shared."""
+
+    if not (first or last):
+        return
+
+    if (user.first_name, user.last_name) != (first, last):
+        user.first_name, user.last_name = first, last
+        user.save(update_fields=["first_name", "last_name"])
+
+
+def display_name(user) -> str | None:
+    return user.get_full_name() or None
