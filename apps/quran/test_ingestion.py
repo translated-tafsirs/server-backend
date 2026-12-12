@@ -6,13 +6,26 @@ from dataclasses import replace
 from django.test import TestCase, SimpleTestCase
 from apps.quran.models import Surah, Ayah
 from apps.tafsir.models import TafsirEntry, TafsirEntryAyah
-from apps.quran.qul_import import Snapshot, Passage, readable_text
+from apps.quran.qul_import import Snapshot, Passage, readable_text, validate_tafsir_groups
 from apps.quran.services import persist_snapshot
 
 
 class TextExtractionTests(SimpleTestCase):
     def test_markup(self):
         self.assertEqual(readable_text('<p>first <span>quote</span></p><p>second</p>'), 'first quote\nsecond')
+
+
+class BlankPassageTests(SimpleTestCase):
+    def test_blank_passage_is_valid(self):
+        groups, _ = validate_tafsir_groups({'1:1': {'text': '<div class=ar lang=ar></div>'}, '1:2': '1:1'}, {'1:1', '1:2'})
+        self.assertEqual(readable_text(groups['1:1']['text']), '')
+
+    def test_passage_without_text_is_blank(self):
+        validate_tafsir_groups({'1:1': {}}, {'1:1'})
+
+    def test_text_must_still_be_a_string(self):
+        with self.assertRaisesMessage(ValueError, 'Invalid Tafsir text: 1:1'):
+            validate_tafsir_groups({'1:1': {'text': 5}}, {'1:1'})
 
 
 class IngestionTests(TestCase):
@@ -35,6 +48,14 @@ class IngestionTests(TestCase):
         self.assertEqual(self.persist(), {'surahs': 0, 'ayahs': 0, 'entries': 0, 'links': 0})
         self.assertEqual(TafsirEntry.objects.get().pk, entry.pk)
         self.assertEqual(TafsirEntryAyah.objects.count(), 2)
+
+    def test_blank_passage_is_stored_empty(self):
+        blank = replace(self.snapshot, passages=(Passage('1:1', ('1:1', '1:2'), '', '<div></div>'),))
+        self.assertEqual(self.persist(blank)['entries'], 1)
+        entry = TafsirEntry.objects.get()
+        self.assertEqual(entry.source_arabic, '')
+        self.assertEqual(entry.ayah_links.count(), 2)
+        self.assertEqual(self.persist(blank)['entries'], 0)
 
     def test_conflicting_text_is_rejected(self):
         self.persist()

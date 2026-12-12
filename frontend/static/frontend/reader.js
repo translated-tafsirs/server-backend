@@ -105,6 +105,7 @@
     syncLabels();
     return T.api.get('/tafsir/ayah/' + s + '/' + a, { source: state.source.slug }).then(function (entries) {
       entry = entries[0] || null;
+      if (entry && !entry.source_arabic) entry = null; // blank: the author wrote nothing here
       var keys = entry ? entry.ayah_keys.filter(function (k) { return Number(k.split(':')[0]) === s; }) : [s + ':' + a];
       if (!keys.length) keys = [s + ':' + a];
       renderFrame(keys);

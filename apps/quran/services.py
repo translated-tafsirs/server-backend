@@ -130,7 +130,7 @@ def find_conflicts(matched, language):
     """Group keys whose imported (version 1) text differs from this file."""
     from apps.reviews.models import TranslationRevision
 
-    wanted = {entry.pk: passage for entry, passage in matched}
+    wanted = {entry.pk: passage for entry, passage in matched if passage.text}
     first = (TranslationRevision.objects
              .filter(version=1, translation__language=language, translation__segment__entry_id__in=wanted)
              .values_list('translation__segment__entry_id', 'text'))
@@ -151,8 +151,12 @@ def persist_translation(snapshot, *, slug, language, skip_mismatched=False):
     if mismatched and not skip_mismatched:
         raise ValueError(describe_mismatches(mismatched) + ' Use --skip-mismatched to import the rest.')
     service = get_verification_service()
-    counts = {'segments': 0, 'translations': 0, 'unchanged': 0, 'skipped_mismatched': len(mismatched)}
+    counts = {'segments': 0, 'translations': 0, 'unchanged': 0, 'blank': 0, 'skipped_mismatched': len(mismatched)}
     for entry, passage in matched:
+        if not entry.source_arabic or not passage.text:
+            # A blank passage has nothing to translate or review.
+            counts['blank'] += 1
+            continue
         # match_translation only lets through entries with no segments or one whole-entry segment.
         segment = next(iter(entry.segments.all()), None)
         if segment is None:

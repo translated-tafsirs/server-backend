@@ -107,8 +107,10 @@ def validate_tafsir_groups(tafsir, expected):
             declared = row['ayah_keys']
             if not isinstance(declared, list) or len(declared) != len(set(declared)) or set(declared) != members:
                 raise ValueError(f'Inconsistent group membership: {key}')
-        if not isinstance(row.get('text'), str) or not row['text'].strip():
-            raise ValueError(f'Missing Tafsir text: {key}')
+        # Blank is normal: the author wrote nothing on those ayahs. QUL writes
+        # it as empty markup or as {} with no text at all.
+        if not isinstance(row.get('text', ''), str):
+            raise ValueError(f'Invalid Tafsir text: {key}')
     return groups, pointers
 
 
@@ -148,8 +150,6 @@ def load_snapshot(quran_path, tafsir_path, source, surahs_path=DEFAULT_SURAHS):
             raise ValueError(f'Overlapping Tafsir groups: {entry.group_key}')
         seen.update(entry.ayah_keys)
         text = readable_text(entry.text)
-        if not text:
-            raise ValueError(f'Empty readable Tafsir: {entry.group_key}')
         passages.append(Passage(entry.group_key, entry.ayah_keys, text, entry.text))
     if seen != set(tafsir) or len(passages) != len(groups):
         raise ValueError('Parsed Tafsir coverage differs from supplied data.')
@@ -175,10 +175,8 @@ def load_translation(tafsir_path, expected):
     groups, pointers = validate_tafsir_groups(tafsir, expected)
     passages = []
     for key in sorted(groups, key=ayah_order):
-        html = groups[key]['text']
+        html = groups[key].get('text', '')
         text = readable_text(html)
-        if not text:
-            raise ValueError(f'Empty readable translation: {key}')
         keys = tuple(sorted({key} | pointers[key], key=ayah_order))
         passages.append(Passage(key, keys, text, html))
     return TranslationSnapshot(tuple(passages), file_hash(tafsir_path))

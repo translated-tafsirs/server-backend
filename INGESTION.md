@@ -58,6 +58,7 @@ Each import passes the same Quran file. Surahs and ayahs are created by the firs
 - **Idempotent.** Re-running the same import creates no duplicates.
 - **Changes are refused.** A changed snapshot of an existing source is rejected rather than silently overwriting content.
 - **One at a time.** Do not run imports in parallel.
+- **Blank passages are normal.** Where the author wrote nothing on some ayahs, QUL writes empty markup or `{}`. These are stored as passages with empty text. The reader shows "No passage for this ayah" for them.
 - **Supported formats.** The loader validates the ayah-by-ayah Quran format and the object/pointer Tafsir format used by the files above. It does not cover every QUL export variant.
 
 ## Importing a translation
@@ -88,6 +89,7 @@ The dry run reports all of these before anything is written:
 
 - **Different grouping.** QUL files can group ayahs differently between languages. Groups that don't match an Arabic entry stop the import and are listed. `--skip-mismatched` imports the rest.
 - **Already split.** An Arabic entry already split into several segments can't take a whole-passage translation. It is treated like a grouping mismatch.
+- **Blank passages.** A blank passage in the translation file, or a passage that is blank in the Arabic, has nothing to translate. It is skipped and counted as `blank`. No segment or review is created for it.
 - **Changed text.** If a group already has a translation in that language with different version 1 text, the import is refused. Changes go through review, not re-import. Re-running the same file is a no-op.
 - **Unknown language.** Codes must look like `en`, `zh-Hant` or `pt-BR`. A language that isn't active in the admin (**Content › Languages**) is imported with a warning, because the reader won't offer it until it is added there.
 
