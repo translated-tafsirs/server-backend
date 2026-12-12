@@ -2,7 +2,7 @@
 sources, Arabic entries and commentary associated with Quranic Ayahs.
 """
 
-from django.db.models import Prefetch
+from django.db.models import Min, Prefetch
 from django.shortcuts import get_object_or_404
 from ninja import Router
 
@@ -17,6 +17,7 @@ from .models import (
 from .schemas import (
     TafsirSourceSchema,
     TafsirEntrySchema,
+    TafsirPassageSchema,
 )
 
 
@@ -52,6 +53,24 @@ def get_source(request, slug: str):
     return get_object_or_404(
         TafsirSource,
         slug=slug,
+    )
+
+
+@router.get(
+    "/sources/{slug}/surahs/{surah_number}/entries",
+    response=list[TafsirPassageSchema],
+)
+def list_surah_passages(request, slug: str, surah_number: int):
+    """The passages of one source that cover a surah, in reading order."""
+
+    source = get_object_or_404(TafsirSource, slug=slug)
+
+    return (
+        entry_queryset()
+        .filter(source=source, ayahs__surah_id=surah_number)
+        .annotate(first_ayah=Min("ayahs__number"))
+        .order_by("first_ayah", "id")
+        .distinct()
     )
 
 

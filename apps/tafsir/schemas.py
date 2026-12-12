@@ -30,3 +30,19 @@ class TafsirEntrySchema(Schema):
             link.ayah.verse_key
             for link in obj.ayah_links.all()
         ]
+
+
+class TafsirPassageSchema(Schema):
+    """A tafsir entry without its text: which ayahs one passage covers."""
+
+    id: int
+    group_key: str
+    ayah_keys: list[str]
+
+    @staticmethod
+    def resolve_ayah_keys(obj):
+        return [
+            link.ayah.verse_key
+            for link in obj.ayah_links.all()
+        ]
+

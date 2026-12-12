@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'apps.quran.apps.QuranConfig',
     'apps.tafsir.apps.TafsirConfig',
     'apps.reviews.apps.ReviewsConfig',
+    'apps.content.apps.ContentConfig',
 ]
 
 MIDDLEWARE = [
@@ -168,3 +169,28 @@ SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 
 SESSION_COOKIE_AGE = 60 * 60 * 8
+
+
+# Quran Foundation Content API (ayah text and translations).
+# Called only from the server: browser clients are not given Content scopes.
+
+QF_CLIENT_ID = os.getenv("QF_CLIENT_ID", "")
+
+QF_CLIENT_SECRET = os.getenv("QF_CLIENT_SECRET", "")
+
+QF_AUTH_URL = os.getenv(
+    "QF_AUTH_URL",
+    "https://oauth2.quran.foundation",
+).rstrip("/")
+
+QF_API_URL = os.getenv(
+    "QF_API_URL",
+    "https://apis.quran.foundation",
+).rstrip("/")
+
+# Empty: try the legacy "content" scope, then the granular scopes.
+QF_CONTENT_SCOPE = os.getenv("QF_CONTENT_SCOPE", "")
+
+# Seconds to cache Content API responses (Quran text rarely changes).
+QF_CACHE_SECONDS = int(os.getenv("QF_CACHE_SECONDS", str(60 * 60 * 24)))
+
