@@ -229,3 +229,42 @@ class ApiTests(TestCase):
         get.side_effect = client.ContentAPIError("down")
         r = self.client.get("/api/v1/content/chapters/1/verses?language=ha")
         self.assertEqual(r.status_code, 502)
+
+
+@override_settings(**QF)
+class FirstVerseTests(TestCase):
+
+    def setUp(self):
+        cache.clear()
+
+    @patch("apps.content.services.client.get")
+    def test_one_call_and_cached(self, get):
+        get.side_effect = [RESOURCES, verses_page([1], 2)]
+
+        for _ in range(2):
+            r = self.client.get("/api/v1/content/chapters/1/first-verse?language=en")
+            self.assertEqual(r.status_code, 200)
+
+        body = r.json()
+        self.assertEqual(body["verses"], [{"verse_key": "1:1", "number": 1, "text_uthmani": "arabic 1",
+                                           "translation": "Text 1 x"}])
+        self.assertEqual(body["translation"]["name"], "Saheeh International")
+        self.assertEqual(get.call_count, 2)
+        self.assertEqual(get.call_args_list[1].args[1]["per_page"], 1)
+
+    @patch("apps.content.services.client.get")
+    def test_uses_a_cached_chapter(self, get):
+        get.side_effect = [verses_page([1, 2], None)]
+        services.chapter_verses(1, 20)
+        self.assertEqual(services.first_verse(1, 20)["verse_key"], "1:1")
+        self.assertEqual(get.call_count, 1)
+
+    def test_unknown_chapter_and_language(self):
+        self.assertEqual(self.client.get("/api/v1/content/chapters/0/first-verse").status_code, 404)
+        self.assertEqual(self.client.get("/api/v1/content/chapters/1/first-verse?language=xx").status_code, 404)
+
+    @patch("apps.content.services.client.get")
+    def test_upstream_failure_is_502(self, get):
+        get.side_effect = client.ContentAPIError("down")
+        r = self.client.get("/api/v1/content/chapters/1/first-verse?language=ha")
+        self.assertEqual(r.status_code, 502)

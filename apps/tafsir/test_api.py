@@ -222,3 +222,14 @@ class SurahPassagesAPITests(TestCase):
             "/api/v1/tafsir/sources/nope/surahs/1/entries"
         )
         self.assertEqual(response.status_code, 404)
+
+    def test_passage_counts(self):
+        url = "/api/v1/tafsir/sources/src/passage-counts"
+        self.assertEqual(self.client.get(url).json(), {"1": 2})
+        TafsirEntry.objects.filter(group_key="1:1").update(source_arabic="")
+        self.assertEqual(self.client.get(url).json(), {"1": 1})
+        TafsirEntry.objects.update(source_arabic="")
+        self.assertEqual(self.client.get(url).json(), {})
+        self.assertEqual(
+            self.client.get("/api/v1/tafsir/sources/nope/passage-counts").status_code, 404
+        )

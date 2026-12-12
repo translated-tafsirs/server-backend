@@ -72,6 +72,42 @@ def resolve_translation(language: Language) -> dict | None:
     return {"id": first["id"], "name": first.get("name", "")}
 
 
+def verse_row(verse: dict) -> dict:
+    translations = verse.get("translations") or []
+    return {
+        "verse_key": verse["verse_key"],
+        "number": verse["verse_number"],
+        "text_uthmani": verse.get("text_uthmani", ""),
+        "translation": clean_translation(
+            translations[0].get("text", "")
+        ) if translations else "",
+    }
+
+
+def first_verse(chapter: int, translation_id: int | None) -> dict | None:
+    """The first ayah of a chapter: one Content API call, unlike
+    ``chapter_verses``, which fetches the whole chapter."""
+
+    whole = cache.get(f"qf:verses:{chapter}:{translation_id or 0}")
+    if whole:
+        return whole[0]
+
+    key = f"qf:first-verse:{chapter}:{translation_id or 0}"
+    verse = cache.get(key)
+    if verse is not None:
+        return verse
+
+    params = {"fields": "text_uthmani", "per_page": 1, "page": 1}
+    if translation_id:
+        params["translations"] = translation_id
+    data = client.get(f"/verses/by_chapter/{chapter}", params)
+    verses = data.get("verses") or []
+    verse = verse_row(verses[0]) if verses else None
+    if verse is not None:
+        cache.set(key, verse, settings.QF_CACHE_SECONDS)
+    return verse
+
+
 def chapter_verses(chapter: int, translation_id: int | None) -> list[dict]:
     """All verses of a chapter with Uthmani text and one translation."""
 
@@ -93,16 +129,7 @@ def chapter_verses(chapter: int, translation_id: int | None) -> list[dict]:
 
         data = client.get(f"/verses/by_chapter/{chapter}", params)
 
-        for verse in data.get("verses", []):
-            translations = verse.get("translations") or []
-            verses.append({
-                "verse_key": verse["verse_key"],
-                "number": verse["verse_number"],
-                "text_uthmani": verse.get("text_uthmani", ""),
-                "translation": clean_translation(
-                    translations[0].get("text", "")
-                ) if translations else "",
-            })
+        verses.extend(verse_row(verse) for verse in data.get("verses", []))
 
         page = (data.get("pagination") or {}).get("next_page")
 

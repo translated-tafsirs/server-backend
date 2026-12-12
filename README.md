@@ -237,7 +237,8 @@ All API paths are under `/api/v1/`. The full schema is at `/api/v1/openapi.json`
 |---|---|---|---|
 | GET | `/tafsir/sources` | none | Tafsir catalogue |
 | GET | `/tafsir/sources/{slug}` | none | One source |
-| GET | `/tafsir/sources/{slug}/surahs/{n}/entries` | none | A surah's passages for one source, in reading order, without text |
+| GET | `/tafsir/sources/{slug}/surahs/{n}/entries` | none | A surah's passages for one source, in reading order, without text. `blank` marks passages where the author wrote nothing |
+| GET | `/tafsir/sources/{slug}/passage-counts` | none | For each surah, the number of passages with commentary in one source |
 | GET | `/tafsir/ayah/{surah}/{ayah}?source=` | none | Tafsir entry covering an ayah |
 | GET | `/tafsir/entries/{entry_id}` | none | One Tafsir entry |
 
@@ -247,6 +248,7 @@ All API paths are under `/api/v1/`. The full schema is at `/api/v1/openapi.json`
 |---|---|---|---|
 | GET | `/languages` | none | Active languages (managed in admin) with the number of tafsir entries translated into each |
 | GET | `/content/chapters/{n}/verses?language=&from_ayah=&to_ayah=` | none | Uthmani ayah text and the ayah translation for a language, from the Quran Foundation Content API. `503` if not configured, `502` if the API is unavailable |
+| GET | `/content/chapters/{n}/first-verse?language=` | none | Just the first ayah and its translation, in the same shape. One Content API call, used for the surah list |
 
 Each language's ayah translation is the Quran Foundation translation ID set on it in admin. If none is set, the first Content API translation whose language name matches is used. English is seeded with ID 20 (Saheeh International).
 
