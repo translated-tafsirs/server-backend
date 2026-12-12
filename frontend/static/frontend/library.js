@@ -46,12 +46,16 @@
         T.api.get('/tafsir/sources/' + encodeURIComponent(source.slug) + '/surahs/' + n + '/entries'),
         T.api.get('/content/chapters/' + n + '/verses', { language: langCode }).catch(function () { return null; })
       ]).then(function (r2) {
-        var passages = r2[0], content = r2[1], byKey = {};
+        // Blank passages (the author wrote nothing on those ayahs) are not listed.
+        var passages = r2[0].filter(function (p) { return !p.blank; }), content = r2[1], byKey = {};
         (content ? content.verses : []).forEach(function (v) { byKey[v.verse_key] = v; });
         $('[data-sub]').textContent = source.name + (passages.length === 1 ? ' explains it in one passage. Read the ayahs and the tafsir together.'
           : ' explains it in ' + passages.length + ' passages. Pick one to read the ayahs and the tafsir together.');
         box.removeAttribute('aria-busy');
-        if (!passages.length) { box.innerHTML = '<p class="loading-note">' + esc(source.name) + ' has no passages for this surah.</p>'; return; }
+        if (!passages.length) {
+          $('[data-sub]').textContent = source.name + ' has no commentary on this surah. Try another tafsir.';
+          box.innerHTML = '<p class="loading-note">' + esc(source.name) + ' has no commentary on this surah.</p>'; return;
+        }
         var credit = content && content.translation ? 'Ayah text and ' + esc(content.translation.name || 'translation') + ', from Quran Foundation' : 'Ayah text from Quran Foundation';
         box.innerHTML = passages.map(function (p) {
           var keys = p.ayah_keys.filter(function (k) { return Number(k.split(':')[0]) === n; });
