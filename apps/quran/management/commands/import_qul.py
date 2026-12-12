@@ -48,6 +48,10 @@ class Command(BaseCommand):
         except (OSError, ValueError, KeyError, TypeError, ValidationError) as exc:
             raise CommandError(str(exc)) from exc
 
+    def report_corrections(self, corrections):
+        for line in corrections:
+            self.stdout.write(f'Corrected (apps/quran/data/qul_corrections.json): {line}')
+
     def import_arabic(self, options):
         slug = options['source']
         if not options['quran'] or not options['name'].strip():
@@ -61,6 +65,7 @@ class Command(BaseCommand):
             if len(options['source_url']) > 500:
                 raise ValueError('Source URL too long.')
         snapshot = load_snapshot(options['quran'], options['tafsir'], slug, options['surahs'])
+        self.report_corrections(snapshot.corrections)
         self.stdout.write(f'Validated: {len(snapshot.surahs)} Surahs, {len(snapshot.verses)} Ayahs, '
             f'{len(snapshot.passages)} Tafsir entries, {sum(len(p.ayah_keys) for p in snapshot.passages)} links.')
         if options['dry_run']:
@@ -84,6 +89,7 @@ class Command(BaseCommand):
         if not expected:
             raise ValueError('No Quran text is imported. Import the Arabic Tafsir first.')
         snapshot = load_translation(options['tafsir'], expected)
+        self.report_corrections(snapshot.corrections)
         matched, mismatched = match_translation(snapshot, slug=slug)
         self.stdout.write(f'Validated: {len(snapshot.passages)} {language} passages, '
                           f'{len(matched)} match {slug}, {len(mismatched)} do not.')

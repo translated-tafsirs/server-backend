@@ -13,6 +13,8 @@ from hashlib import sha256
 from html.parser import HTMLParser
 import json
 from pathlib import Path
+import os
+import tempfile
 
 from qul_tafsir import load_qul_quran_script, parse_ayah_key, format_ayah_key
 from qul_tafsir import AyahCollection
@@ -86,6 +88,7 @@ class Snapshot:
     passages: tuple[Passage, ...]
     quran_sha256: str
     tafsir_sha256: str
+    corrections: tuple[str, ...] = ()
 
 
 def validate_tafsir_groups(tafsir, expected):
@@ -116,7 +119,10 @@ def validate_tafsir_groups(tafsir, expected):
 
 def load_snapshot(quran_path, tafsir_path, source, surahs_path=DEFAULT_SURAHS):
     quran = read_json(quran_path)
-    tafsir = read_json(tafsir_path)
+    from .corrections import apply_corrections
+
+    tafsir_sha256 = file_hash(tafsir_path)
+    tafsir, corrections = apply_corrections(read_json(tafsir_path), tafsir_sha256)
     surahs = read_json(surahs_path)
     if set(surahs) != {str(n) for n in range(1, 115)}:
         raise ValueError('Surah metadata must contain chapters 1–114.')
@@ -137,7 +143,16 @@ def load_snapshot(quran_path, tafsir_path, source, surahs_path=DEFAULT_SURAHS):
             raise ValueError(f'Invalid Quran record: {key}')
     groups, pointers = validate_tafsir_groups(tafsir, expected)
     collection = load_qul_quran_script(quran_path)
-    collection.add_tafsir_from_qul_json(tafsir_path, source)
+    if corrections:
+        # The parser reads a file: give it the corrected copy.
+        with tempfile.NamedTemporaryFile('w', suffix='.json', encoding='utf-8', delete=False) as f:
+            json.dump(tafsir, f, ensure_ascii=False)
+        try:
+            collection.add_tafsir_from_qul_json(f.name, source)
+        finally:
+            os.unlink(f.name)
+    else:
+        collection.add_tafsir_from_qul_json(tafsir_path, source)
     verses = {ayah.key: ayah.text for ayah in collection}
     if verses != {key: row['text'] for key, row in quran.items()}:
         raise ValueError('Parsed Quran differs from supplied text.')
@@ -153,13 +168,14 @@ def load_snapshot(quran_path, tafsir_path, source, surahs_path=DEFAULT_SURAHS):
         passages.append(Passage(entry.group_key, entry.ayah_keys, text, entry.text))
     if seen != set(tafsir) or len(passages) != len(groups):
         raise ValueError('Parsed Tafsir coverage differs from supplied data.')
-    return Snapshot(surahs, verses, tuple(passages), file_hash(quran_path), file_hash(tafsir_path))
+    return Snapshot(surahs, verses, tuple(passages), file_hash(quran_path), tafsir_sha256, tuple(corrections))
 
 
 @dataclass(frozen=True)
 class TranslationSnapshot:
     passages: tuple[Passage, ...]
     sha256: str
+    corrections: tuple[str, ...] = ()
 
 
 def ayah_order(key):
@@ -171,7 +187,10 @@ def load_translation(tafsir_path, expected):
 
     `expected` is the set of ayah keys the translation may refer to.
     """
-    tafsir = read_json(tafsir_path)
+    from .corrections import apply_corrections
+
+    sha256 = file_hash(tafsir_path)
+    tafsir, corrections = apply_corrections(read_json(tafsir_path), sha256)
     groups, pointers = validate_tafsir_groups(tafsir, expected)
     passages = []
     for key in sorted(groups, key=ayah_order):
@@ -179,4 +198,4 @@ def load_translation(tafsir_path, expected):
         text = readable_text(html)
         keys = tuple(sorted({key} | pointers[key], key=ayah_order))
         passages.append(Passage(key, keys, text, html))
-    return TranslationSnapshot(tuple(passages), file_hash(tafsir_path))
+    return TranslationSnapshot(tuple(passages), sha256, tuple(corrections))
