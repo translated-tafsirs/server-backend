@@ -42,8 +42,34 @@
     draw();
   }
 
-  /* Composer on a reader page */
+  /* Composer on a reader page, and the notes on the passage being read */
   var open = document.querySelector('[data-add-note]'), comp = document.querySelector('.composer');
+  var noteBox = document.querySelector('[data-passage-notes]');
+  /* The ayahs a note belongs to. Notes saved before keys were stored are
+     matched by the ayah in the link they were saved from. */
+  var noteKeys = function (n) {
+    if (n.keys && n.keys.length) return n.keys;
+    var q = new URLSearchParams((n.href || '').split('?')[1] || '');
+    return q.get('s') && q.get('a') ? [q.get('s') + ':' + q.get('a')] : [];
+  };
+  var drawPassageNotes = function () {
+    if (!noteBox || !comp || !comp.dataset.keys) return;
+    var here = comp.dataset.keys.split(' '), esc = T.esc;
+    var list = T.notes().filter(function (n) { return noteKeys(n).some(function (k) { return here.indexOf(k) > -1; }); });
+    noteBox.hidden = !list.length;
+    noteBox.querySelector('[data-note-list]').innerHTML = list.map(function (n) {
+      return '<article class="note-card"><p class="note-card__text">' + esc(n.text) + '</p><p class="note-card__foot"><span>' + esc(n.date) + '</span><span>' + esc(n.lang) +
+        ' · <button class="note-card__del" type="button" data-del="' + esc(n.id) + '">Delete</button></span></p></article>';
+    }).join('');
+  };
+  if (noteBox) {
+    document.addEventListener('tt:passage', drawPassageNotes);
+    noteBox.addEventListener('click', function (e) {
+      var d = e.target.closest('[data-del]'); if (!d) return;
+      T.saveNotes(T.notes().filter(function (n) { return String(n.id) !== d.dataset.del; }));
+      drawPassageNotes(); T.toast('Note deleted');
+    });
+  }
   if (open && comp) {
     open.addEventListener('click', function (e) {
       e.preventDefault();
@@ -59,8 +85,8 @@
       var langName = document.querySelector('[data-menu=lang] [data-label]').textContent;
       var text = document.querySelector('[data-text]');
       var notes = T.notes(), d = new Date();
-      notes.unshift({ id: Date.now(), ref: comp.dataset.ref, href: location.pathname.slice(1) + location.search, quote: (text ? text.textContent : '').trim().slice(0, 120), text: v, lang: langName, date: d.getDate() + ' ' + d.toLocaleString('en-GB', { month: 'short' }) });
-      T.saveNotes(notes); ta.value = ''; comp.hidden = true; T.toast('Note saved. See it in My notes.');
+      notes.unshift({ id: Date.now(), ref: comp.dataset.ref, keys: (comp.dataset.keys || '').split(' ').filter(Boolean), href: location.pathname.slice(1) + location.search, quote: (text ? text.textContent : '').trim().slice(0, 120), text: v, lang: langName, date: d.getDate() + ' ' + d.toLocaleString('en-GB', { month: 'short' }) });
+      T.saveNotes(notes); ta.value = ''; comp.hidden = true; drawPassageNotes(); T.toast('Note saved');
     });
   }
 })();
