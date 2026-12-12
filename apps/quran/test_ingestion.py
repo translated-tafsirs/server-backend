@@ -70,3 +70,18 @@ class IngestionTests(TestCase):
         with self.assertRaises(ValueError):
             self.persist(invalid)
         self.assertFalse(Surah.objects.filter(pk=2).exists())
+
+
+class BundledTafsirFileTests(SimpleTestCase):
+    """Every Tafsir file in tafsirs/ has consistent ayah groups."""
+
+    def test_groups_are_consistent(self):
+        from pathlib import Path
+        from django.conf import settings
+        from apps.quran.qul_import import DEFAULT_SURAHS, read_json
+
+        surahs = read_json(DEFAULT_SURAHS)
+        expected = {f'{s}:{a}' for s, row in surahs.items() for a in range(1, row['verses_count'] + 1)}
+        for path in sorted((Path(settings.BASE_DIR) / 'tafsirs').glob('*.json')):
+            with self.subTest(path.name):
+                validate_tafsir_groups(read_json(path), expected)
