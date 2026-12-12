@@ -187,7 +187,7 @@ Settings are read from environment variables, loaded from `.env` at the reposito
 | `QF_CONTENT_SCOPE` | no | empty | Empty tries `content`, then the granular scopes `content.quran.read content.translations.read` |
 | `QF_CACHE_SECONDS` | no | `86400` | How long Content API responses and resource lists are cached |
 
-`ALLOWED_HOSTS` is currently fixed to `localhost` and `127.0.0.1` in `config/settings.py`.
+`ALLOWED_HOSTS` is a comma-separated list of extra hosts (for example your Railway domain). `localhost` and `127.0.0.1` are always allowed.
 
 Without Quran ID credentials the server still runs: public endpoints work, and `/auth/quran/login/` returns `503`.
 
@@ -393,7 +393,7 @@ Tests run against a temporary PostgreSQL database that is created and destroyed 
 - **Reviewer applications** send only the chosen languages. The wizard's Arabic question and short check are not stored.
 - **User names** depend on Quran ID sharing them. If it grants only `openid`, or the profile has no name, the header shows "My account".
 - **Translation segments.** Translations imported with `import_qul --language` use one segment per Tafsir passage. Splitting passages into smaller segments (`register_segments`) has no command or endpoint yet.
-- **Not production-ready.** `ALLOWED_HOSTS` is hard-coded, and HSTS and HTTPS redirect are not configured (see [Deployment](#deployment)).
+- **Not production-ready.** `ALLOWED_HOSTS` must be set per deployment, and HSTS and HTTPS redirect are not configured (see [Deployment](#deployment)).
 
 ---
 
@@ -416,7 +416,7 @@ Tests run against a temporary PostgreSQL database that is created and destroyed 
 The current configuration is for local development. Before deploying:
 
 - **Settings.**
-  - Make `ALLOWED_HOSTS` configurable.
+  - Set `ALLOWED_HOSTS` to your production domain.
   - Set `DEBUG=false` and a strong `SECRET_KEY`.
 - **Server and HTTPS.**
   - Run behind a production WSGI/ASGI server, such as gunicorn or uvicorn, with HTTPS.
