@@ -24,6 +24,7 @@ class AccountSchema(Schema):
 
     id: int
     username: str
+    display_name: str | None
     quran_connected: bool
     reviewer_status: str | None
     reviewer_languages: list[ReviewerLanguageSchema]

@@ -4,13 +4,12 @@ Establishes authenticated Django sessions after successful identity
 verification without implementing custom credential management.
 """
 
-from django.shortcuts import render
 import logging
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib.auth import login
 from django.core.exceptions import PermissionDenied
-from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
@@ -21,10 +20,27 @@ from verification.errors import InvalidInput
 from .authentication import (
     oauth,
     get_or_create_quran_user,
+    names_from_claims,
+    sign_in_scope,
+    update_names,
 )
 
 
 logger = logging.getLogger(__name__)
+
+
+def sign_in_failed(reason):
+    """Back to the website's sign-in page, which explains what happened."""
+
+    return redirect(f"/sign-in.html?error={reason}")
+
+
+def redirect_host():
+    """``scheme://host`` of QURAN_ID_REDIRECT_URI."""
+
+    parts = urlsplit(settings.QURAN_ID_REDIRECT_URI)
+
+    return parts.scheme, parts.netloc
 
 
 def quran_id_configured():
@@ -41,10 +57,16 @@ def quran_login(request):
 
     if not quran_id_configured():
 
-        return JsonResponse(
-            {"detail": "Quran ID is not configured."},
-            status=503,
-        )
+        return sign_in_failed("unavailable")
+
+    # The session cookie that holds the sign-in state only comes back to the
+    # host in QURAN_ID_REDIRECT_URI. Start sign-in on that host, so that
+    # localhost and 127.0.0.1 (for example) cannot be mixed up.
+    scheme, host = redirect_host()
+
+    if host and request.get_host() != host:
+
+        return redirect(f"{scheme}://{host}{request.get_full_path()}")
 
     # Remember where to send the user after sign-in (same site only).
     next_url = request.GET.get("next", "")
@@ -64,6 +86,7 @@ def quran_login(request):
         return oauth.quran.authorize_redirect(
             request,
             settings.QURAN_ID_REDIRECT_URI,
+            scope=sign_in_scope(),
         )
 
     except Exception as exc:
@@ -73,10 +96,7 @@ def quran_login(request):
             type(exc).__name__,
         )
 
-        return JsonResponse(
-            {"detail": "Unable to initiate sign-in."},
-            status=502,
-        )
+        return sign_in_failed("unavailable")
 
 
 @require_GET
@@ -85,10 +105,7 @@ def quran_callback(request):
 
     if not quran_id_configured():
 
-        return JsonResponse(
-            {"detail": "Quran ID is not configured."},
-            status=503,
-        )
+        return sign_in_failed("unavailable")
 
     try:
 
@@ -122,10 +139,7 @@ def quran_callback(request):
             type(exc).__name__,
         )
 
-        return JsonResponse(
-            {"detail": "Quran ID authentication failed."},
-            status=400,
-        )
+        return sign_in_failed("failed")
 
     try:
 
@@ -136,10 +150,29 @@ def quran_callback(request):
 
     except (InvalidInput, PermissionDenied):
 
-        return JsonResponse(
-            {"detail": "Account authentication denied."},
-            status=403,
-        )
+        return sign_in_failed("denied")
+
+    # Keep the name Quran ID shares, if any (needs the "profile" scope).
+    first, last = names_from_claims(claims)
+
+    granted = str(token.get("scope") or sign_in_scope())
+
+    if not (first or last) and "profile" in granted.split():
+
+        try:
+
+            first, last = names_from_claims(
+                oauth.quran.userinfo(token=token)
+            )
+
+        except Exception as exc:
+
+            logger.info(
+                "Quran ID userinfo unavailable: %s",
+                type(exc).__name__,
+            )
+
+    update_names(user, first, last)
 
     login(
         request,

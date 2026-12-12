@@ -159,6 +159,9 @@ QURAN_ID_ISSUER = os.getenv(
     "https://prelive-oauth2.quran.foundation",
 ).rstrip("/")
 
+# Empty: "openid profile" if Quran ID supports "profile", else "openid".
+QURAN_ID_SCOPE = os.getenv("QURAN_ID_SCOPE", "")
+
 QURAN_ID_REDIRECT_URI = os.getenv(
     "QURAN_ID_REDIRECT_URI",
     "http://localhost:8000/auth/quran/callback/",

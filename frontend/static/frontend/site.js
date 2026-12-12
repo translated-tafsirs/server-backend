@@ -34,7 +34,7 @@
     document.querySelectorAll('a[href="sign-in.html"]').forEach(function (a) { a.href = T.signInUrl(here); });
   }
 
-  /* The account itself: Quran ID shares no name, so the header says "My account". */
+  /* The account itself. The header shows the name Quran ID shared, or "My account". */
   T.account = T.api.me().catch(function () { return null; });
   T.account.then(function (acc) {
     if (!acc) return;
@@ -43,10 +43,11 @@
       var wrap = document.createElement('div'); wrap.className = 'account-wrap';
       btn.parentNode.insertBefore(wrap, btn); wrap.appendChild(btn);
       var role = acc.role === 'maintainer' ? 'Maintainer' : acc.role === 'reviewer' ? 'Reviewer' : 'Reader';
-      btn.outerHTML = '<button class="account-button account-button--in" type="button" aria-expanded="false" aria-haspopup="menu"><span class="avatar" aria-hidden="true">' + role[0] + '</span><span>My account</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><path d="m6 9 6 6 6-6"/></svg></button>';
+      var name = acc.display_name || '', label = name ? name.split(' ')[0] : 'My account';
+      btn.outerHTML = '<button class="account-button account-button--in" type="button" aria-expanded="false" aria-haspopup="menu"><span class="avatar" aria-hidden="true">' + T.esc((name || role).charAt(0).toUpperCase()) + '</span><span>' + T.esc(label) + '</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><path d="m6 9 6 6 6-6"/></svg></button>';
       var nb = wrap.querySelector('button'), m = document.createElement('div');
       m.className = 'account-menu'; m.hidden = true; m.setAttribute('role', 'menu');
-      m.innerHTML = '<p>Signed in with Quran ID · ' + role + (acc.reviewer_status === 'pending' ? ' (reviewer application pending)' : '') + '</p>' +
+      m.innerHTML = '<p>' + (name ? 'Signed in as ' + T.esc(name) + ' · ' : 'Signed in with Quran ID · ') + role + (acc.reviewer_status === 'pending' ? ' (reviewer application pending)' : '') + '</p>' +
         '<a href="my-notes.html" role="menuitem">My notes</a>' +
         (T.isReviewer(acc) ? '<a href="review-queue.html" role="menuitem">Review queue</a>' : '') +
         '<button type="button" role="menuitem" data-out>Sign out</button>';

@@ -168,7 +168,8 @@ Settings are read from environment variables, loaded from `.env` at the reposito
 | `QURAN_ID_CLIENT_ID` | for sign-in | empty | Quran ID OAuth client ID |
 | `QURAN_ID_CLIENT_SECRET` | for sign-in | empty | Quran ID OAuth client secret |
 | `QURAN_ID_ISSUER` | no | `https://prelive-oauth2.quran.foundation` | OpenID Connect issuer |
-| `QURAN_ID_REDIRECT_URI` | no | `http://localhost:8000/auth/quran/callback/` | Must match the URL registered with Quran ID |
+| `QURAN_ID_REDIRECT_URI` | no | `http://localhost:8000/auth/quran/callback/` | Must match the URL registered with Quran ID. Sign-in started on another host (for example `127.0.0.1` instead of `localhost`) is first sent to this host, so the session cookie survives the round trip |
+| `QURAN_ID_SCOPE` | no | automatic | Scopes asked for at sign-in. Empty means `openid profile` when Quran ID lists `profile` in its discovery document, otherwise `openid` |
 | `QF_CLIENT_ID` | for ayah text | empty | Quran Foundation Content API client ID (confidential client) |
 | `QF_CLIENT_SECRET` | for ayah text | empty | Quran Foundation Content API client secret. Server-side only |
 | `QF_AUTH_URL` | no | `https://oauth2.quran.foundation` | Token host. Use the pre-production host if your client is pre-production |
@@ -253,7 +254,7 @@ Each language's ayah translation is the Quran Foundation translation ID set on i
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/accounts/me` | session | Current user, role and reviewer languages |
+| GET | `/accounts/me` | session | Current user, `display_name`, role and reviewer languages |
 | GET | `/accounts/csrf` | session | Sets the CSRF cookie for `POST` requests |
 | POST | `/accounts/reviewer/apply` | session | Apply to become a reviewer for given languages |
 | POST | `/accounts/logout` | session | Sign out |
@@ -288,7 +289,7 @@ All require a signed-in reviewer or maintainer for the translation's language.
 
 ## Authentication and roles
 
-1. **Sign-in.** The browser goes to `/auth/quran/login/` and is redirected to Quran ID. On return, `/auth/quran/callback/` creates or links a local user, matched by issuer and subject, never by email. It then starts a Django session.
+1. **Sign-in.** The browser goes to `/auth/quran/login/` and is redirected to Quran ID. On return, `/auth/quran/callback/` creates or links a local user, matched by issuer and subject, never by email. It then starts a Django session. The user's name is taken from the ID token (`given_name`, `family_name` or `name`), or from `/userinfo` when the `profile` scope was granted, and is returned as `display_name`. If sign-in fails (state mismatch, denied, not configured), the browser returns to `/sign-in.html?error=failed|denied|unavailable`, which shows a readable message.
 2. **API calls.** Protected endpoints use that session cookie, so a frontend served from the same origin needs no extra setup.
 3. **POST requests.** These need a CSRF token. Call `GET /accounts/csrf` first, then send the `csrftoken` cookie value in the `X-CSRFToken` header.
 
@@ -371,7 +372,7 @@ Tests run against a temporary PostgreSQL database that is created and destroyed 
   - Only reviewers can submit fixes, because the API has no endpoint for suggestions from ordinary readers. Readers' suggestions and "My suggestions" are kept in their browser.
   - Reviewer comments on a change are not supported. The change page shows reviewer reports instead.
 - **Reviewer applications** send only the chosen languages. The wizard's Arabic question and short check are not stored.
-- **Quran ID shares no name** with the `openid` scope, so the header shows "My account".
+- **User names** depend on Quran ID sharing them. If it grants only `openid`, or the profile has no name, the header shows "My account".
 - **Translation segments.** `import_qul` loads Quran and Tafsir text but does not create translation segments. The review and public translation endpoints stay empty until translations are registered.
 - **Not production-ready.** `ALLOWED_HOSTS` is hard-coded, and HSTS and HTTPS redirect are not configured (see [Deployment](#deployment)).
 
