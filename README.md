@@ -274,7 +274,7 @@ All require a signed-in reviewer or maintainer for the translation's language.
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/reviews/pending?language=` | Review queue |
+| GET | `/reviews/pending?language=&view=&status=&sort=` | Review queue. `view`: `drafts` (AI version not yet edited) or `changes` (a reviewer proposed a new version). `status`: `open` (default), `reported`, `approved`, `sent_back`, `all`. `sort`: `passage` (surah and ayah, default) or `recent` (latest activity first). Items carry the tafsir name, surah name, ayah range, open report count and `created_at`/`updated_at` |
 | GET | `/reviews/reports?language=&status=` | Reviewer reports |
 | GET | `/reviews/translations/{id}` | Translation with its latest revision |
 | GET | `/reviews/translations/{id}/history` | All revisions |
@@ -283,7 +283,7 @@ All require a signed-in reviewer or maintainer for the translation's language.
 | POST | `/reviews/translations/{id}/report` | Report an issue, propose new text or recommend verification |
 | POST | `/reviews/translations/{id}/approve` | Approve a revision (maintainer) |
 | POST | `/reviews/translations/{id}/reject` | Reject a revision (maintainer) |
-| POST | `/reviews/translations/{id}/reports/{report_id}/resolve` | Resolve or dismiss a report (maintainer) |
+| POST | `/reviews/translations/{id}/reports/{report_id}/resolve` | Resolve or dismiss a report (maintainer). Resolving just closes the report. A report whose proposed fix is still waiting closes when that fix is merged |
 
 ### Browser routes (outside `/api/v1/`)
 
@@ -330,7 +330,7 @@ The website started as the static design from the `translated-tafsirs/ui` reposi
 | `surah.html?n=` | The surah's passages, with the first ayah of each from the Content API |
 | `read.html?s=&a=` | The passage covering an ayah. Ayahs and translation from the Content API; tafsir, its translation and review status from the database. Language and tafsir menus come from the server |
 | `become-a-reviewer.html` | Languages from `/languages`; applies through `/accounts/reviewer/apply` |
-| `review-queue.html`, `change.html?id=`, `verify-passage.html?id=`, `raise-a-change.html` | The review workflow under `/reviews` |
+| `ai-review.html`, `review-queue.html`, `change.html?id=`, `verify-passage.html?id=`, `raise-a-change.html` | The review workflow under `/reviews` |
 | `suggest-a-fix.html` | Reviewers submit a fix as a report with new text. Other readers' suggestions are kept on their device (see [Known gaps](#known-gaps)) |
 | `my-notes.html` | Notes, kept on the device by design |
 

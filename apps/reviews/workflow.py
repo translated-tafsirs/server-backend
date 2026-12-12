@@ -343,28 +343,8 @@ def resolve_report(
             "Decide on the proposed revision first."
         )
 
-    if outcome == ReportStatus.RESOLVED:
-
-        if report.kind == ReportKind.ISSUE:
-
-            corrected = translation.revisions.filter(
-                version__gt=report.revision.version,
-                status="approved",
-            ).exists()
-
-            if not corrected:
-
-                raise Conflict(
-                    "An approved correction is required."
-                )
-
-        elif report.revision.status != "approved":
-
-            raise Conflict(
-                "The recommended revision "
-                "has not been verified."
-            )
-
+    # resolving a report just marks it handled: the maintainer decides the
+    # problem was dealt with, whether or not a later version was approved
     close_reports(
         ReviewerReport.objects.filter(pk=report.pk),
         maintainer,

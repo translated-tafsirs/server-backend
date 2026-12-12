@@ -1,5 +1,5 @@
 /* Reviewer pages, wired to /api/v1/reviews:
-   - review-queue.html             GET  /reviews/pending
+   - review-queue.html, ai-review.html  GET  /reviews/pending (view=changes / drafts)
    - change.html?id=<translation>  GET  translation, history and reports
                                    POST report (approve = recommend, dispute = issue)
                                    POST approve / reject (maintainers), resolve reports
@@ -16,9 +16,9 @@
     return (acc.reviewer_languages || []).some(function (l) { return l.language === code && l.can_decide; });
   }
   function pillFor(t) {
+    if (t.latest_status === 'rejected') return ['Sent back', 'Sent'];
     if (t.has_open_reports) return ['Reported', 'Disputed'];
     if (t.latest_status === 'approved') return ['Approved', 'Approved'];
-    if (t.latest_status === 'rejected') return ['Sent back', 'Disputed'];
     return ['Open', 'Open'];
   }
   function fail(box, e) {
@@ -31,46 +31,83 @@
     r[1].forEach(function (l) { langNames[l.code] = l.name; });
     if (!acc) { location.replace(T.signInUrl()); return; }
     if (!T.isReviewer(acc)) { location.replace('reviewers-only.html'); return; }
-    if (page === 'review-queue.html') queue(acc);
+    if (page === 'review-queue.html' || page === 'ai-review.html') queue(acc);
     else if (page === 'change.html') change(acc);
     else if (page === 'verify-passage.html') verify();
     else if (page === 'raise-a-change.html') raise(acc);
   });
 
-  /* ---- Queue ---- */
+  /* ---- Queues ----
+     ai-review.html     view=drafts   the AI version, not yet edited by a person
+     review-queue.html  view=changes  a reviewer has proposed a new version */
+  function cardTitle(t) {
+    var where = t.surah ? (t.surah_name ? t.surah_name + ' ' : 'Surah ') + t.reference : t.reference;
+    return t.source_name + ' · ' + where + (t.segment_count > 1 ? ' · part ' + t.segment_order + ' of ' + t.segment_count : '');
+  }
+  function cardLine(t, view) {
+    var bits = [langName(t.language)];
+    if (view === 'changes') bits.push('version ' + t.latest_version);
+    if (t.latest_status === 'pending' && t.latest_version > 1) bits.push('fix waiting for review');
+    if (t.open_reports) bits.push(t.open_reports + (t.open_reports === 1 ? ' open report' : ' open reports'));
+    if (t.updated_at) bits.push('updated ' + T.shortDate(t.updated_at));
+    return bits.join(' · ');
+  }
   function queue(acc) {
-    var ql = $('.qlist'), f = 'All', items = [];
+    var ql = $('.qlist'), more = $('[data-more]'), view = $('[data-view]').dataset.view;
     var codes = (acc.reviewer_languages || []).map(function (l) { return l.language; });
     var isM = acc.role === 'maintainer';
-    $('[data-qtitle]').textContent = isM ? 'Final review' : 'Review queue';
-    $('[data-qlead]').textContent = 'Passages waiting for a ' + codes.map(langName).join(', ') + (isM ? ' maintainer' : ' reviewer');
-    var chips = [['All', 'All'], ['Open', 'Open'], ['Reported', 'Reported'], ['Approved', 'Approved']];
-    $('.chips').innerHTML = chips.map(function (c, i) { return '<button class="chip" data-f="' + c[1] + '" aria-pressed="' + (i === 0) + '">' + c[0] + '</button>'; }).join('');
+    var status = T.param('status') || 'open', sort = T.param('sort') || T.pref.get('queue-sort', 'passage'), next = 0;
+    if (view === 'changes') $('[data-qtitle]').textContent = isM ? 'Final review' : 'Review queue';
+    $('[data-qlead]').textContent = (view === 'drafts'
+      ? 'AI translations that no one has edited yet, in '
+      : 'Fixes proposed by reviewers, and reports on them, in ') + codes.map(langName).join(', ') + '.';
+    var chips = [['Waiting', 'open'], ['Reported', 'reported'], ['Approved', 'approved'], ['Sent back', 'sent_back'], ['All', 'all']];
+    $('.chips').innerHTML = chips.map(function (c) { return '<button class="chip" type="button" data-f="' + c[1] + '" aria-pressed="' + (c[1] === status) + '">' + c[0] + '</button>'; }).join('');
+    var sortSel = $('[data-sort]'); sortSel.value = sort;
 
-    function draw() {
-      var shown = items.filter(function (t) { return f === 'All' || pillFor(t)[0] === f; });
-      ql.innerHTML = shown.length ? '' : '<p class="empty-q">Nothing here.</p>';
-      shown.forEach(function (t) {
-        var p = pillFor(t), el = document.createElement('a');
-        el.className = 'qcard'; el.href = 'change.html?id=' + encodeURIComponent(t.id);
-        el.innerHTML = '<span><b></b><small></small></span><span class="pill pill--' + p[1] + '">' + p[0] + '</span>';
-        el.querySelector('b').textContent = t.segment_id;
-        el.querySelector('small').textContent = langName(t.language) + ' · version ' + t.latest_version + (t.has_pending_revision ? ' · fix proposed' : '');
-        ql.appendChild(el);
-      });
+    function card(t) {
+      var p = pillFor(t), el = document.createElement('a');
+      el.className = 'qcard'; el.href = 'change.html?id=' + encodeURIComponent(t.id) + '&from=' + encodeURIComponent(page);
+      el.innerHTML = '<span><b></b><small></small></span><span class="pill pill--' + p[1] + '">' + p[0] + '</span>';
+      el.querySelector('b').textContent = cardTitle(t);
+      el.querySelector('small').textContent = cardLine(t, view);
+      if (t.updated_at) el.title = 'Last activity ' + new Date(t.updated_at).toLocaleString();
+      return el;
+    }
+    function load(reset) {
+      if (reset) { next = 0; ql.innerHTML = '<p class="empty-q">Loading</p>'; ql.setAttribute('aria-busy', 'true'); }
+      more.hidden = true;
+      return T.api.get('/reviews/pending', { view: view, status: status, sort: sort, offset: next, limit: 50 }).then(function (pg) {
+        if (reset) ql.innerHTML = '';
+        ql.removeAttribute('aria-busy');
+        pg.items.forEach(function (t) { ql.appendChild(card(t)); });
+        if (!ql.children.length) ql.innerHTML = '<p class="empty-q">Nothing here.</p>';
+        next = pg.next_offset; more.hidden = next == null;
+      }).catch(function (e) { fail(ql, e); });
+    }
+    function remember() {
+      var u = new URL(location.href); u.searchParams.set('status', status); u.searchParams.set('sort', sort);
+      history.replaceState(null, '', u.pathname.split('/').pop() + u.search);
     }
     document.querySelectorAll('.chip').forEach(function (b) {
-      b.addEventListener('click', function () { f = b.dataset.f; document.querySelectorAll('.chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); draw(); });
+      b.addEventListener('click', function () {
+        status = b.dataset.f;
+        document.querySelectorAll('.chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        remember(); load(true);
+      });
     });
-    T.api.get('/reviews/pending', { limit: 100 }).then(function (pg) { items = pg.items; ql.removeAttribute('aria-busy'); draw(); })
-      .catch(function (e) { fail(ql, e); });
+    sortSel.addEventListener('change', function () { sort = sortSel.value; T.pref.set('queue-sort', sort); remember(); load(true); });
+    more.addEventListener('click', function () { load(false); });
+    load(true);
   }
 
   /* ---- One change ---- */
   function change(acc) {
     var id = T.param('id'), det = $('.detail'), msg = $('[data-msg]');
     if (!id) { location.replace('review-queue.html'); return; }
-    var data = null;
+    var data = null, from = T.param('from') === 'ai-review.html' ? 'ai-review.html' : 'review-queue.html';
+    $('[data-backlink]').href = from;
+    $('[data-backlabel]').textContent = from === 'ai-review.html' ? 'AI translations' : 'Review queue';
 
     function load() {
       return Promise.all([
@@ -91,7 +128,7 @@
       var isFix = latest.status === 'pending' && !!base;
 
       $('[data-title]').textContent = isFix ? 'Proposed fix' : latest.status === 'pending' ? 'AI translation waiting for review' : 'Translation';
-      $('[data-meta]').textContent = langName(t.language) + ' · ' + t.segment_id + ' · version ' + latest.version + ' · ' + T.shortDate(latest.created_at);
+      $('[data-meta]').textContent = [t.source_name, t.reference && ((t.surah_name ? t.surah_name + ' ' : '') + t.reference), langName(t.language), 'version ' + latest.version, T.shortDate(latest.created_at)].filter(Boolean).join(' · ');
       var p = pillFor({ latest_status: latest.status, has_open_reports: data.reports.some(function (x) { return x.status === 'open'; }) });
       var pill = $('[data-pill]'); pill.textContent = p[0]; pill.className = 'pill pill--' + p[1];
 
@@ -105,9 +142,13 @@
 
       var list = $('[data-reports]');
       list.innerHTML = data.reports.length ? data.reports.map(function (x) {
-        var kind = x.kind === 'recommendation' ? 'Recommended for approval' : 'Problem reported';
-        var tools = isM && x.status === 'open' ? ' <button class="btn btn--secondary" type="button" data-act="resolve" data-id="' + x.id + '">Resolve</button> <button class="btn btn--secondary" type="button" data-act="dismiss" data-id="' + x.id + '">Dismiss</button>' : '';
-        return '<div class="cm"><b>' + kind + ' · ' + esc(x.status) + '</b><small>' + T.shortDate(x.created_at) + ' · version ' + x.revision_version + '</small><p>' + esc(x.description) + '</p>' +
+        var kind = x.kind === 'recommendation' ? 'Recommended for approval' : x.proposed_version ? 'Fix proposed (version ' + x.proposed_version + ')' : 'Problem reported';
+        /* a report that proposed a fix still waiting for a decision closes
+           when the maintainer merges or sends back that version */
+        var waiting = x.proposed_version && data.history.some(function (v) { return v.version === x.proposed_version && v.status === 'pending'; });
+        if (isM && x.status === 'open' && waiting) return '<div class="cm"><b>' + kind + ' · open</b><small>' + T.shortDate(x.created_at) + ' · on version ' + x.revision_version + '</small><p>' + esc(x.description) + '</p><p><small>Closes when you merge or send back version ' + x.proposed_version + '.</small></p></div>';
+        var tools = isM && x.status === 'open' ? '<div class="row"><button class="btn btn--secondary" type="button" data-act="resolve" data-id="' + x.id + '">Resolve</button><button class="btn btn--secondary" type="button" data-act="dismiss" data-id="' + x.id + '">Dismiss</button></div>' : '';
+        return '<div class="cm"><b>' + kind + ' · ' + esc(x.status) + '</b><small>' + T.shortDate(x.created_at) + ' · on version ' + x.revision_version + '</small><p>' + esc(x.description) + '</p>' +
           (x.resolution_comment ? '<p><small>' + esc(x.resolution_comment) + '</small></p>' : '') + tools + '</div>';
       }).join('') : '<p class="note-s">No reports yet.</p>';
 
@@ -115,14 +156,20 @@
       $('[data-rev]').hidden = !pending || isM;
       $('[data-mnt]').hidden = !pending || !isM;
       $('[data-check]').href = 'verify-passage.html?id=' + encodeURIComponent(id);
+      var fixUrl = 'suggest-a-fix.html?t=' + encodeURIComponent(id) + '&back=' + encodeURIComponent('change.html?id=' + id + '&from=' + from);
+      document.querySelectorAll('[data-fixlink]').forEach(function (a) { a.href = fixUrl; });
+      var sent = latest.status === 'rejected', why = (latest.reviews || []).slice(-1)[0];
+      $('[data-sent]').hidden = !sent;
+      $('[data-sentwhy]').textContent = sent ? 'Sent back' + (why ? ': ' + why.comment : '.') + ' Write a new version to send it for review again.' : '';
       var ban = $('[data-banner]');
-      ban.hidden = latest.status !== 'approved';
-      if (!ban.hidden) ban.textContent = 'Approved by a maintainer. Readers now see this version, marked as reviewed.';
+      ban.hidden = latest.status !== 'approved' && !sent;
+      if (latest.status === 'approved') ban.textContent = 'Approved by a maintainer. Readers now see this version, marked as reviewed.';
+      if (sent) ban.textContent = 'A maintainer sent this version back. Readers still see the earlier version.';
     }
 
     function act(promise, text) {
       return promise.then(function () { msg.textContent = text; T.toast(text); return load(); })
-        .catch(function (e) { if (!T.handleAuthError(e)) { msg.textContent = e.message; } });
+        .catch(function (e) { if (!T.handleAuthError(e)) { msg.textContent = e.message; T.toast(e.message); } });
     }
     var version = function () { return data.t.latest_revision.version; };
     var base = '/reviews/translations/' + encodeURIComponent(id);
@@ -160,7 +207,7 @@
     var path = '/reviews/translations/' + encodeURIComponent(id), t;
     T.api.get(path).then(function (x) {
       t = x; var r = t.latest_revision;
-      $('[data-meta]').textContent = langName(t.language) + ' · ' + t.segment_id + ' · version ' + r.version + ' · ' + (r.status === 'pending' ? 'not yet checked' : r.status);
+      $('[data-meta]').textContent = [t.source_name, t.reference && ((t.surah_name ? t.surah_name + ' ' : '') + t.reference), langName(t.language), 'version ' + r.version, r.status === 'pending' ? 'not yet checked' : r.status === 'rejected' ? 'sent back' : r.status].filter(Boolean).join(' · ');
       $('[data-tr-label]').textContent = 'AI translation (' + langName(t.language) + ')';
       $('[data-tr]').textContent = r.text; $('[data-ar]').textContent = t.source_arabic;
       $('[data-fix]').href = 'suggest-a-fix.html?t=' + encodeURIComponent(id) + '&back=' + encodeURIComponent('verify-passage.html?id=' + id);

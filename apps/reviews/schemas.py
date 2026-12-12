@@ -90,6 +90,11 @@ class TranslationDetailSchema(Schema):
     source_arabic: str
     language: str
 
+    source_name: str
+    surah: int | None
+    surah_name: str
+    reference: str
+
     latest_revision: RevisionSchema
 
 
@@ -127,11 +132,25 @@ class ReviewQueueItemSchema(Schema):
     segment_id: str
     language: str
 
+    # readable names for the queue card
+    source_name: str
+    surah: int | None
+    surah_name: str
+    reference: str
+    segment_order: int
+    segment_count: int
+
     latest_version: int
     latest_status: str
 
     has_open_reports: bool
+    open_reports: int
     has_pending_revision: bool
+
+    # created_at is when the AI draft arrived, updated_at the last activity:
+    # a new version, a report, a closed report or a decision
+    created_at: datetime | None
+    updated_at: datetime | None
 
 
 class PublicTranslationSchema(Schema):

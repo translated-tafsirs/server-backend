@@ -49,7 +49,7 @@
       m.className = 'account-menu'; m.hidden = true; m.setAttribute('role', 'menu');
       m.innerHTML = '<p>' + (name ? 'Signed in as ' + T.esc(name) + ' · ' : 'Signed in with Quran ID · ') + role + (acc.reviewer_status === 'pending' ? ' (reviewer application pending)' : '') + '</p>' +
         '<a href="my-notes.html" role="menuitem">My notes</a>' +
-        (T.isReviewer(acc) ? '<a href="review-queue.html" role="menuitem">Review queue</a>' : '') +
+        (T.isReviewer(acc) ? '<a href="ai-review.html" role="menuitem">AI translation review</a><a href="review-queue.html" role="menuitem">Review queue</a>' : '') +
         '<button type="button" role="menuitem" data-out>Sign out</button>';
       wrap.appendChild(m);
       nb.addEventListener('click', function (e) { e.stopPropagation(); m.hidden = !m.hidden; nb.setAttribute('aria-expanded', String(!m.hidden)); });
@@ -62,7 +62,7 @@
 
     /* Reviewers see "Review queue" in place of "Become a reviewer". */
     if (T.isReviewer(acc)) {
-      var on = /(review-queue|change|verify-passage|raise-a-change)\.html$/.test(location.pathname);
+      var on = /(review-queue|ai-review|change|verify-passage|raise-a-change)\.html$/.test(location.pathname);
       document.querySelectorAll('a[href="become-a-reviewer.html"]').forEach(function (a) {
         if (a.closest('footer')) return;
         a.href = 'review-queue.html'; a.textContent = 'Review queue';
