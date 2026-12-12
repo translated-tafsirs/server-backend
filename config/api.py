@@ -13,6 +13,10 @@ from apps.quran.api import router as quran_router
 from apps.tafsir.api import router as tafsir_router
 from apps.reviews.api import router as reviews_router
 from apps.accounts.api import router as accounts_router
+from apps.content.api import (
+    content_router,
+    languages_router,
+)
 
 from apps.reviews.public_api import (
     router as public_translations_router
@@ -72,3 +76,6 @@ api.add_router(
     "/translations",
     public_translations_router,
 )
+
+api.add_router("/languages", languages_router)
+api.add_router("/content", content_router)

@@ -173,3 +173,44 @@ class ContentAPITests(TestCase):
         )
 
         self.assertEqual(response.status_code, 422)
+
+class SurahPassagesAPITests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        surah = Surah.objects.create(
+            number=1, name_arabic="Test", name_english="Test", ayah_count=3,
+        )
+        ayahs = [
+            Ayah.objects.create(surah=surah, number=n, arabic_text=f"t{n}")
+            for n in (1, 2, 3)
+        ]
+        source = TafsirSource.objects.create(slug="src", name="Source")
+
+        # Created out of order to check reading order.
+        for group, members in (("1:2-3", ayahs[1:]), ("1:1", ayahs[:1])):
+            entry = TafsirEntry.objects.create(
+                source=source, group_key=group, source_arabic="x",
+            )
+            for position, ayah in enumerate(members, start=1):
+                TafsirEntryAyah.objects.create(
+                    entry=entry, ayah=ayah, position=position,
+                )
+
+    def test_passages_in_reading_order(self):
+        response = self.client.get(
+            "/api/v1/tafsir/sources/src/surahs/1/entries"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [p["ayah_keys"] for p in response.json()],
+            [["1:1"], ["1:2", "1:3"]],
+        )
+        self.assertNotIn("source_arabic", response.json()[0])
+
+    def test_unknown_source(self):
+        response = self.client.get(
+            "/api/v1/tafsir/sources/nope/surahs/1/entries"
+        )
+        self.assertEqual(response.status_code, 404)

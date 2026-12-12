@@ -1,0 +1,51 @@
+/* Design tokens, copied from the Figma variable collections Primitives, Color, Spacing, Radius
+   (file AK76NrQwPcKzFxFYCSHiyw, pages 10 and 11). Change a value in Figma, change it here. */
+:root {
+  /* primitives */
+  --paper-100: #f9f4ea; --paper-200: #f3ede1; --paper-300: #e7dfce;
+  --sand-400: #d8cebb; --sand-600: #8c8169;
+  --ink-700: #5c5346; --ink-900: #211c16;
+  --forest-600: #2f4a3e; --forest-900: #1c2e26; --forest-950: #101c17;
+  --ochre-500: #b9872f; --ochre-700: #7c5e14;
+  --terracotta-600: #9a4b2e; --sage-300: #c9cdbe;
+  --white: #ffffff; --black: #000000;
+
+  /* semantic colour */
+  --bg-page: var(--paper-200); --bg-raised: var(--paper-100); --bg-muted: var(--paper-300);
+  --bg-inverse: var(--forest-900); --bg-emboss: var(--sage-300);
+  --text-primary: var(--ink-900); --text-muted: var(--ink-700); --text-inverse: var(--paper-200);
+  --text-accent: var(--ochre-700); --text-link: var(--forest-600); --text-strong: var(--forest-900);
+  --text-disabled: var(--sand-600);
+  --border-default: var(--sand-400); --border-input: var(--sand-600); --border-strong: var(--ink-900);
+  --border-hover: var(--ink-700); --border-focus: var(--forest-600);
+  --action-primary: var(--forest-600); --action-primary-hover: var(--forest-900); --action-primary-active: var(--forest-950);
+  --action-secondary-hover-bg: var(--paper-300);
+  --line-ornament: var(--ochre-500);
+  --status-reviewed: var(--forest-600); --status-unreviewed: var(--terracotta-600);
+  --focus-ring: var(--forest-600);
+  --diff-added-fg: #1e5e2e; --diff-added-bg: #ddefd9;
+  --diff-removed-fg: #8a2a1b; --diff-removed-bg: #f6dcd6;
+  --diff-changed-fg: #7a4a0c; --diff-changed-bg: #f7e4c6;
+  --surface-white: var(--white); --media-black: var(--black); --overlay-scrim: var(--ink-900);
+  --state-hover-bg: var(--paper-300); --state-pressed-bg: var(--sand-400); --state-selected-bg: var(--sage-300);
+  --state-disabled-bg: var(--paper-300); --state-disabled-border: var(--sand-400);
+
+  /* spacing and radius (px) */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px;
+  --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px; --space-16: 64px;
+  --radius-sm: 2px; --radius-md: 4px; --radius-lg: 8px; --radius-full: 999px;
+
+  /* type families */
+  --font-display: 'Literata', Georgia, serif;
+  --font-ui: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-quran: 'Amiri Quran', 'Amiri', serif;
+  --font-arabic-serif: 'Amiri', serif;
+  --font-arabic-ui: 'Noto Sans Arabic', sans-serif;
+  --font-sc: 'Noto Serif SC', serif;
+  --font-jp: 'Noto Serif JP', serif;
+
+  /* layout */
+  --page-pad: 80px;       /* desktop side padding of nav and footer */
+  --page-max: 1440px;
+}
+@media (max-width: 819px) { :root { --page-pad: 20px; } }

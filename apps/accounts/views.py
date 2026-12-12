@@ -12,6 +12,7 @@ from django.contrib.auth import login
 from django.core.exceptions import PermissionDenied
 from django.http import JsonResponse
 from django.shortcuts import redirect
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
@@ -44,6 +45,19 @@ def quran_login(request):
             {"detail": "Quran ID is not configured."},
             status=503,
         )
+
+    # Remember where to send the user after sign-in (same site only).
+    next_url = request.GET.get("next", "")
+
+    if url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        request.session["quran_next"] = next_url
+
+    else:
+        request.session.pop("quran_next", None)
 
     try:
 
@@ -135,4 +149,6 @@ def quran_callback(request):
         ),
     )
 
-    return redirect("/api/v1/accounts/me")
+    next_url = request.session.pop("quran_next", "")
+
+    return redirect(next_url or "/api/v1/accounts/me")

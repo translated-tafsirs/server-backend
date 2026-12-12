@@ -1,0 +1,20 @@
+<div class="reader"><div class="reader__col">
+<a class="back" href="surahs.html" data-back><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>All surahs</span></a>
+<header class="passage-header"><p class="t-overline" data-over>Read</p><h1 class="t-display-l" data-heading>Loading the passage</h1><p data-sub></p></header>
+<div class="ayah-group" data-ayahs aria-busy="true"><div class="skeleton" style="width:90%"></div><div class="skeleton" style="width:70%;margin-top:12px"></div><p class="loading-note" role="status">Loading the ayahs</p></div>
+<section class="tafsir" aria-label="Tafsir">
+<div class="tafsir__card">
+<div class="tafsir__head"><div class="pickers"><div class="menu-wrap" data-menu="lang"><button class="select" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sr-only">Language: </span><span data-label>English</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><ul class="menu" role="listbox" aria-label="Language" hidden></ul></div><div class="menu-wrap" data-menu="tafsir"><button class="select" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="sr-only">Tafsir: </span><span data-label>Tafsir</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chevron-down"/></svg></button><ul class="menu" role="listbox" aria-label="Tafsir" hidden></ul></div></div>
+<div class="controls"><label class="switch"><span>Arabic</span><input type="checkbox" role="switch" data-arabic-switch><span class="switch__track"></span></label></div></div>
+<p class="tafsir__range" data-range></p>
+<div class="tafsir__arabic" hidden><p data-ar-label></p><p class="tafsir__arabic-text" lang="ar" dir="rtl" data-arabic></p></div>
+<div data-text aria-live="polite"><div class="skeleton" style="width:90%"></div><div class="skeleton" style="width:80%;margin-top:12px"></div></div>
+<hr class="tafsir__rule">
+<div class="trust" data-trust hidden></div>
+</div>
+<a class="suggest" href="suggest-a-fix.html" data-suggest hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pencil"/></svg>Suggest a fix</a>
+</section>
+<div class="note-row"><a class="btn btn--secondary" href="sign-in.html" data-add-note>Add note</a><p>Write what stays with you from this passage. Kept on this device.</p></div>
+<form class="composer" hidden data-ref=""><p class="composer__quote" data-quote></p><label class="sr-only" for="note-text">Your note</label><textarea id="note-text" placeholder="Write what stays with you from this passage"></textarea><div class="composer__actions"><button class="btn btn--primary" type="submit">Save note</button><button class="btn btn--secondary" type="button" data-cancel>Cancel</button><span class="composer__hint">Kept on this device.</span></div></form>
+<nav class="pager" aria-label="Passages" data-pager></nav>
+</div></div>

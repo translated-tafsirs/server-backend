@@ -1,93 +1,408 @@
-# Server Backend
+# Translated Tafsirs: server backend
 
-A modular Django backend for Quranic content, Tafsir, multilingual translation and AI-powered services.
+The Django backend and website for **Translated Tafsirs**. It serves the Quran text and classical Tafsir (Quranic commentary), AI-translated Tafsir passages, and the human review workflow in which volunteer reviewers and maintainers verify those translations.
 
-## Technology stack
+It has two parts:
+- **The API:** JSON under `/api/v1/`.
+- **The website:** HTML, CSS and JS served by Django from the same origin, at `/`.
 
-- Python 3.12
-- Django 5.2 LTS
-- Django Ninja
-- PostgreSQL
-- Psycopg 3
-- Pydantic
+- **Stack:** Python 3.12+, Django 5.2 LTS, Django Ninja, PostgreSQL (Psycopg 3) and Pydantic
+- **Sign-in:** Quran ID (OAuth 2.0 / OpenID Connect via Authlib), stored in a Django session cookie
+- **API:** JSON under `/api/v1/`, with interactive docs at `/api/v1/docs`
+- **Website:** plain HTML, CSS and JS in `frontend/`, served by Django (no build step)
+- **Quran text and ayah translations:** the Quran Foundation Content API, called by the server
+- **Tafsir:** imported from the Quranic Universal Library (QUL)
 
-## Local development
+---
 
-Clone the repository and switch to the appropriate development branch.
+## Contents
 
-Create and activate a virtual environment:
+1. [Quick start](#quick-start)
+2. [Configuration](#configuration)
+3. [Loading data](#loading-data)
+4. [API overview](#api-overview)
+5. [Authentication and roles](#authentication-and-roles)
+6. [Website](#website)
+7. [Project layout](#project-layout)
+8. [Testing](#testing)
+9. [Known gaps](#known-gaps)
+10. [Contributing](#contributing)
+11. [Deployment](#deployment)
+
+---
+
+## Quick start
+
+### 1. Prerequisites
+
+- Python 3.12 or newer
+- PostgreSQL 14 or newer (step 3 shows how to install and start it)
+
+### 2. Install
+
+macOS / Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+Windows (PowerShell):
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+Copy-Item .env.example .env
 ```
 
-Install PostgreSQL and create a dedicated project database and database user.
+### 3. Start PostgreSQL and create the database
 
-Copy `.env.example` to `.env` and configure the database credentials, secret key and allowed hosts.
+#### 3a. Install and start PostgreSQL
 
-Apply database migrations:
+Pick the option for your machine. Each one installs PostgreSQL 16 and starts it on port `5432`.
+
+**macOS (Homebrew):**
+
+```bash
+brew install postgresql@16
+brew services start postgresql@16
+```
+
+**Ubuntu / Debian:**
+
+```bash
+sudo apt install postgresql
+sudo systemctl enable --now postgresql
+```
+
+**Windows:** install PostgreSQL 16 with the installer from <https://www.postgresql.org/download/windows/>, and note the password you choose for the `postgres` user. The installer runs PostgreSQL as a Windows service that starts automatically. To start it by hand:
 
 ```powershell
+Start-Service postgresql-x64-16
+```
+
+**Docker (any system):** this also creates the database and user from step 3b, so you can skip that step.
+
+```bash
+docker run --name tafsir-db -d -p 5432:5432 \
+  -e POSTGRES_USER=tafsir -e POSTGRES_PASSWORD=change-me -e POSTGRES_DB=tafsir \
+  -v tafsir-db:/var/lib/postgresql/data postgres:16
+```
+
+After a restart, start the database again with the same tool:
+
+- **macOS:** `brew services start postgresql@16`
+- **Ubuntu / Debian:** `sudo systemctl start postgresql`
+- **Docker:** `docker start tafsir-db`
+
+#### 3b. Create the database and user
+
+Open a PostgreSQL shell as an administrator:
+
+- **macOS:** `psql postgres`
+- **Ubuntu / Debian:** `sudo -u postgres psql`
+- **Windows:** `psql -U postgres`
+
+Then run the following. The user needs `CREATEDB` so that the tests can create a temporary test database:
+
+```sql
+CREATE USER tafsir WITH PASSWORD 'change-me' CREATEDB;
+CREATE DATABASE tafsir OWNER tafsir;
+\q
+```
+
+#### 3c. Point the project at it
+
+Edit `.env` (see [Configuration](#configuration)). Set `SECRET_KEY`, and set the database values to match the user and database you created:
+
+```
+DB_NAME=tafsir
+DB_USER=tafsir
+DB_PASSWORD=change-me
+DB_HOST=localhost
+DB_PORT=5432
+```
+
+Check that the connection works:
+
+```bash
+psql -h localhost -U tafsir -d tafsir -c "SELECT 1;"
+```
+
+Once the server is running (step 4), <http://localhost:8000/api/v1/ready> should report `"database": "connected"`.
+
+### 4. Migrate, load data and run
+
+```bash
 python manage.py migrate
 python manage.py createsuperuser
-```
-
-Import the Quran and Tafsir datasets using the instructions in `INGESTION.md`.
-
-Start the development server:
-
-```powershell
+python manage.py import_qul --quran imlaei-script-ayah-by-ayah.json \
+  --tafsir tafsirs/tafsir-ibn-kathir.json --source ibn-kathir \
+  --name "Tafsir Ibn Kathir" --author "Ibn Kathir"
 python manage.py runserver
 ```
 
-## Local endpoints
+Open:
+- <http://localhost:8000/> for the website
+- <http://localhost:8000/api/v1/docs> to explore the API
+- <http://localhost:8000/admin/> for the admin site, including **Content › Languages**
 
-| Endpoint | Description |
+---
+
+## Configuration
+
+Settings are read from environment variables, loaded from `.env` at the repository root. `.env.example` lists them all.
+
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `SECRET_KEY` | yes | none | Django secret key. Use a long random value |
+| `DEBUG` | no | `false` | `true` only for local development. When `false`, cookies are HTTPS-only |
+| `DB_NAME` | yes | none | PostgreSQL database name |
+| `DB_USER` | yes | none | PostgreSQL user |
+| `DB_PASSWORD` | yes | none | PostgreSQL password |
+| `DB_HOST` | yes | none | PostgreSQL host |
+| `DB_PORT` | yes | none | PostgreSQL port, usually `5432` |
+| `QURAN_ID_CLIENT_ID` | for sign-in | empty | Quran ID OAuth client ID |
+| `QURAN_ID_CLIENT_SECRET` | for sign-in | empty | Quran ID OAuth client secret |
+| `QURAN_ID_ISSUER` | no | `https://prelive-oauth2.quran.foundation` | OpenID Connect issuer |
+| `QURAN_ID_REDIRECT_URI` | no | `http://localhost:8000/auth/quran/callback/` | Must match the URL registered with Quran ID |
+| `QF_CLIENT_ID` | for ayah text | empty | Quran Foundation Content API client ID (confidential client) |
+| `QF_CLIENT_SECRET` | for ayah text | empty | Quran Foundation Content API client secret. Server-side only |
+| `QF_AUTH_URL` | no | `https://oauth2.quran.foundation` | Token host. Use the pre-production host if your client is pre-production |
+| `QF_API_URL` | no | `https://apis.quran.foundation` | Content API host |
+| `QF_CONTENT_SCOPE` | no | empty | Empty tries `content`, then the granular scopes `content.quran.read content.translations.read` |
+| `QF_CACHE_SECONDS` | no | `86400` | How long Content API responses and resource lists are cached |
+
+`ALLOWED_HOSTS` is currently fixed to `localhost` and `127.0.0.1` in `config/settings.py`.
+
+Without Quran ID credentials the server still runs: public endpoints work, and `/auth/quran/login/` returns `503`.
+
+Without Content API credentials, `/api/v1/content/...` returns `503`. The reader then falls back to the QUL Arabic stored in the database, and shows no ayah translation.
+
+The Content API secret must never reach the browser. Quran Foundation gives browser clients no Content scopes, which is why the server calls the API and passes the results on.
+
+---
+
+## Loading data
+
+Quran and Tafsir data come from [QUL](https://qul.tarteel.ai/) JSON exports. The Quran file is `imlaei-script-ayah-by-ayah.json`, and there are 8 Tafsir sources in `tafsirs/`. Import one source at a time:
+
+```bash
+# Validate without writing anything
+python manage.py import_qul --quran imlaei-script-ayah-by-ayah.json \
+  --tafsir tafsirs/tafsir-al-baghawi.json --source al-baghawi \
+  --name "Tafsir Al-Baghawi" --author "Al-Baghawi" --dry-run
+
+# Then run again without --dry-run
+```
+
+Imports are idempotent: re-running one creates no duplicates. See **[INGESTION.md](INGESTION.md)** for every option, the full list of source files and notes on the data.
+
+---
+
+## API overview
+
+All API paths are under `/api/v1/`. The full schema is at `/api/v1/openapi.json`, and a snapshot is committed as `openapi.json`.
+
+### System
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/health` | none | Application is up |
+| GET | `/ready` | none | Database is reachable (`503` if not) |
+
+### Quran
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/quran/surahs` | none | All 114 surahs |
+| GET | `/quran/surahs/{number}` | none | One surah |
+| GET | `/quran/surahs/{number}/ayahs` | none | Ayahs of a surah (Arabic text) |
+| GET | `/quran/ayah/{surah}/{ayah}` | none | One ayah |
+
+### Tafsir
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/tafsir/sources` | none | Tafsir catalogue |
+| GET | `/tafsir/sources/{slug}` | none | One source |
+| GET | `/tafsir/sources/{slug}/surahs/{n}/entries` | none | A surah's passages for one source, in reading order, without text |
+| GET | `/tafsir/ayah/{surah}/{ayah}?source=` | none | Tafsir entry covering an ayah |
+| GET | `/tafsir/entries/{entry_id}` | none | One Tafsir entry |
+
+### Languages and Quran text (Content API)
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/languages` | none | Active languages (managed in admin) with the number of tafsir entries translated into each |
+| GET | `/content/chapters/{n}/verses?language=&from_ayah=&to_ayah=` | none | Uthmani ayah text and the ayah translation for a language, from the Quran Foundation Content API. `503` if not configured, `502` if the API is unavailable |
+
+Each language's ayah translation is the Quran Foundation translation ID set on it in admin. If none is set, the first Content API translation whose language name matches is used. English is seeded with ID 20 (Saheeh International).
+
+### Public translations
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/translations/by-entry/{entry_id}?language=` | none | Published translations of a Tafsir entry, with verification status |
+| GET | `/translations/{translation_id}` | none | One published translation |
+
+### Accounts
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/accounts/me` | session | Current user, role and reviewer languages |
+| GET | `/accounts/csrf` | session | Sets the CSRF cookie for `POST` requests |
+| POST | `/accounts/reviewer/apply` | session | Apply to become a reviewer for given languages |
+| POST | `/accounts/logout` | session | Sign out |
+
+### Reviews
+
+All require a signed-in reviewer or maintainer for the translation's language.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/reviews/pending?language=` | Review queue |
+| GET | `/reviews/reports?language=&status=` | Reviewer reports |
+| GET | `/reviews/translations/{id}` | Translation with its latest revision |
+| GET | `/reviews/translations/{id}/history` | All revisions |
+| GET | `/reviews/translations/{id}/compare?old_version=&new_version=` | Diff between two revisions |
+| GET | `/reviews/translations/{id}/reports` | Reports on a translation |
+| POST | `/reviews/translations/{id}/report` | Report an issue, propose new text or recommend verification |
+| POST | `/reviews/translations/{id}/approve` | Approve a revision (maintainer) |
+| POST | `/reviews/translations/{id}/reject` | Reject a revision (maintainer) |
+| POST | `/reviews/translations/{id}/reports/{report_id}/resolve` | Resolve or dismiss a report (maintainer) |
+
+### Browser routes (outside `/api/v1/`)
+
+| Path | Description |
 |---|---|
-| `/admin/` | Administration |
-| `/api/v1/docs` | Interactive API documentation |
-| `/api/v1/openapi.json` | OpenAPI schema |
-| `/api/v1/health` | Application health |
-| `/api/v1/ready` | Database readiness |
-| `/api/v1/quran/surahs` | Quran chapters |
-| `/api/v1/quran/ayah/1/1` | Individual verse |
-| `/api/v1/tafsir/sources` | Tafsir catalogue |
-| `/api/v1/tafsir/ayah/1/1` | Tafsir by verse |
+| `/admin/` | Django admin |
+| `/` and `/<page>.html` | The website |
+| `/auth/quran/login/?next=` | Starts Quran ID sign-in, then returns to a same-site `next` page |
+| `/auth/quran/callback/` | Quran ID redirect target. Creates the session |
 
-## Architecture
+---
 
-- `config/`: Central configuration and API routing.
-- `apps/accounts/`: User authentication and permissions.
-- `apps/quran/`: Quran models, retrieval and ingestion.
-- `apps/tafsir/`: Tafsir models and retrieval.
-- `qul_tafsir.py`: Reusable QUL parser.
-- `data/`: Local source datasets, excluded from Git.
+## Authentication and roles
 
-Each Django application owns its models, API schemas, routers, administration configuration and business logic.
+1. **Sign-in.** The browser goes to `/auth/quran/login/` and is redirected to Quran ID. On return, `/auth/quran/callback/` creates or links a local user, matched by issuer and subject, never by email. It then starts a Django session.
+2. **API calls.** Protected endpoints use that session cookie, so a frontend served from the same origin needs no extra setup.
+3. **POST requests.** These need a CSRF token. Call `GET /accounts/csrf` first, then send the `csrftoken` cookie value in the `X-CSRFToken` header.
 
-PostgreSQL is the primary persistent data store. Original source datasets are retained separately for reproducibility.
+`/accounts/me` reports one of three roles:
+
+| Role | Meaning |
+|---|---|
+| `user` | Signed in. Can read and apply to become a reviewer |
+| `reviewer` | Approved reviewer for one or more languages. Can see the queue and file reports |
+| `maintainer` | Reviewer with decision rights (`can_decide`) for a language. Can approve, reject and resolve |
+
+Permissions are enforced per language on the server (`apps/reviews/permissions.py`). The frontend uses the role only to decide what to show.
+
+---
+
+## Website
+
+The website started as the static design from the `translated-tafsirs/ui` repository (desktop and mobile Figma designs, merged into one responsive site with a breakpoint at 820px). It now lives in `frontend/` and is served by Django:
+
+- `frontend/templates/frontend/base.html` holds the shared header, footer and icon sprite.
+- `frontend/templates/frontend/pages/*.html` holds one body per page.
+- `frontend/pages.py` lists each page's title, active nav item and extra CSS and JS. Add a page by adding a body and a line here.
+- `frontend/static/frontend/` holds the CSS, JS and fonts.
+- `api.js` is the API client, which sends the CSRF token on `POST`. `site.js` drives the signed-in header from `/api/v1/accounts/me`.
+
+| Page | Data |
+|---|---|
+| `surahs.html` | All surahs from `/quran/surahs` |
+| `surah.html?n=` | The surah's passages, with the first ayah of each from the Content API |
+| `read.html?s=&a=` | The passage covering an ayah. Ayahs and translation from the Content API; tafsir, its translation and review status from the database. Language and tafsir menus come from the server |
+| `become-a-reviewer.html` | Languages from `/languages`; applies through `/accounts/reviewer/apply` |
+| `review-queue.html`, `change.html?id=`, `verify-passage.html?id=`, `raise-a-change.html` | The review workflow under `/reviews` |
+| `suggest-a-fix.html` | Reviewers submit a fix as a report with new text. Other readers' suggestions are kept on their device (see [Known gaps](#known-gaps)) |
+| `my-notes.html` | Notes, kept on the device by design |
+
+---
+
+## Project layout
+
+```
+config/                Settings, root URLs, API router, health and readiness
+apps/
+  accounts/            User model, Quran ID sign-in, reviewer profiles and languages
+  quran/               Surah and Ayah models, QUL importer (import_qul command)
+  tafsir/              Tafsir sources, entries and segments
+  reviews/             Translations, revisions, decisions, reports, review workflow
+                       and the public translations API
+  content/             Languages (admin-managed) and the Quran Foundation Content API
+                       client for ayah text and translations
+frontend/              The website: page templates, CSS, JS and fonts
+verification/          Framework-independent verification domain logic
+                       (registry, verifier, tokenizer, storage, service)
+qul_tafsir.py          Standalone QUL JSON parser, used by the importer
+tafsirs/               QUL Tafsir source files
+imlaei-script-ayah-by-ayah.json   QUL Quran source file
+tests/                 Tests for the verification package
+openapi.json           Snapshot of the API schema
+```
+
+Each Django app owns its models, API schemas (`schemas.py`), routers (`api.py`), admin, business logic (`services.py` / `workflow.py`) and tests.
+
+The root scripts `main.py`, `demo_persistence.py`, `verification_demo.py` and `test_persistence_demo.py` are standalone demos of the verification package. They are not part of the web application.
+
+---
 
 ## Testing
 
-```powershell
+```bash
 python manage.py check
 python manage.py test
 ```
 
-Automated database tests use an isolated temporary PostgreSQL database. The local development database user requires permission to create test databases.
+Tests run against a temporary PostgreSQL database that is created and destroyed automatically, so the database user needs `CREATEDB`. One test simulates a database outage, so a logged `OperationalError: Simulated database failure` traceback is expected.
 
-## Contribution guidelines
+---
 
-- Develop new functionality on separate branches.
-- Keep API schemas separate from database models.
-- Keep business logic outside HTTP endpoints.
-- Commit database migrations with model changes.
-- Include automated tests for new functionality.
-- Never commit credentials or private environment files.
-- Preserve original Quran and Tafsir source content.
+## Known gaps
+
+- **Reader suggestions and comments.**
+  - Only reviewers can submit fixes, because the API has no endpoint for suggestions from ordinary readers. Readers' suggestions and "My suggestions" are kept in their browser.
+  - Reviewer comments on a change are not supported. The change page shows reviewer reports instead.
+- **Reviewer applications** send only the chosen languages. The wizard's Arabic question and short check are not stored.
+- **Quran ID shares no name** with the `openid` scope, so the header shows "My account".
+- **Translation segments.** `import_qul` loads Quran and Tafsir text but does not create translation segments. The review and public translation endpoints stay empty until translations are registered.
+- **Not production-ready.** `ALLOWED_HOSTS` is hard-coded, and HSTS and HTTPS redirect are not configured (see [Deployment](#deployment)).
+
+---
+
+## Contributing
+
+- **Branches.** Develop each feature on its own branch.
+- **Separation.**
+  - Keep API schemas separate from database models.
+  - Keep business logic out of HTTP endpoints.
+- **Migrations.** Commit them together with the model changes.
+- **Tests.** Add tests for new functionality, and make sure `python manage.py test` passes.
+- **Secrets.** Never commit credentials or `.env` files.
+- **Source content.** Never modify the original Quran and Tafsir source text.
+- **Dependencies.** When you add one, pin it in `requirements.txt`.
+
+---
 
 ## Deployment
 
-The current configuration is intended for local development. Production deployment requires secure settings, a production application server, HTTPS, backups and appropriate access controls.
+The current configuration is for local development. Before deploying:
+
+- **Settings.**
+  - Make `ALLOWED_HOSTS` configurable.
+  - Set `DEBUG=false` and a strong `SECRET_KEY`.
+- **Server and HTTPS.**
+  - Run behind a production WSGI/ASGI server, such as gunicorn or uvicorn, with HTTPS.
+  - Configure `SECURE_HSTS_SECONDS` and `SECURE_SSL_REDIRECT`.
+  - Check with `python manage.py check --deploy`.
+- **Quran ID.** Register the production redirect URI with Quran ID and set the `QURAN_ID_*` variables.
+- **Static files.** Run `python manage.py collectstatic` and serve `STATIC_ROOT` from the web server, or add WhiteNoise. Django serves static files itself only when `DEBUG=true`.
+- **Caching.** Content API responses use Django's cache, which is in-memory per process by default. Configure a shared cache, such as Redis or the database cache, for several workers.
+- **Operations.** Set up database backups and restrict admin access.

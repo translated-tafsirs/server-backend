@@ -1,0 +1,99 @@
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+<symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-circle-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+</defs></svg>
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero__arches" aria-hidden="true"><svg style="left:2px;top:2px;width:756px;height:638px" viewBox="2.22 2.22 395.59 308.91999999999996" preserveAspectRatio="none" aria-hidden="true"><path d="M2.22241 311.136V166.68C2.22241 100.008 100.008 33.3363 200.016 2.22266C300.024 33.3363 397.81 100.008 397.81 166.68V311.136"/></svg><svg style="left:70px;top:66px;width:620px;height:574px" viewBox="46.67 46.67 306.69 264.46999999999997" preserveAspectRatio="none" aria-hidden="true"><path d="M46.6704 311.136V175.569C46.6704 124.454 120.01 73.3387 200.016 46.6699C280.022 73.3387 353.362 124.454 353.362 175.569V311.136"/></svg><svg style="left:140px;top:130px;width:480px;height:510px" viewBox="93.34 93.34 213.35 217.79999999999998" preserveAspectRatio="none" aria-hidden="true"><path d="M93.3408 311.136V184.459C93.3408 148.901 142.234 111.12 200.016 93.3408C257.798 111.12 306.691 148.901 306.691 184.459V311.136"/></svg></div>
+  <h1 id="hero-title">Read the scholars in your own language.</h1>
+  <div class="hero__actions">
+    <div class="hero__buttons">
+      <a class="btn btn--primary" href="surahs.html">Start reading</a>
+      <a class="text-link" href="how-checking-works.html"><span>See how checking works</span></a>
+    </div>
+    <p class="hero__note">Free to read. Sign in only to keep notes and suggest fixes.</p>
+  </div>
+</section>
+
+<section class="section section--raised" aria-labelledby="demo-title">
+  <div class="section__head"><p class="overline">See it work</p><h2 class="h2" id="demo-title" style="font-size:26px;line-height:34px">Pick a language. Watch a passage arrive.</h2></div>
+  <div class="demo" data-stage="translating">
+    <div class="demo__top">
+      <p class="demo__ref">Al-Fatihah · ayah 2</p>
+      <div class="tabs" role="tablist" aria-label="Language"><button class="tab" role="tab" type="button" data-lang="ha" lang="ha" aria-selected="false" tabindex="-1">Hausa</button><button class="tab" role="tab" type="button" data-lang="sd" lang="sd" aria-selected="false" tabindex="-1">سنڌي</button><button class="tab" role="tab" type="button" data-lang="sw" lang="sw" aria-selected="false" tabindex="-1">Kiswahili</button><button class="tab" role="tab" type="button" data-lang="zh" lang="zh" aria-selected="false" tabindex="-1">中文</button><button class="tab" role="tab" type="button" data-lang="ja" lang="ja" aria-selected="false" tabindex="-1">日本語</button></div>
+    </div>
+    <div class="demo__body">
+      <div class="demo__ayah">
+        <p class="demo__arabic" lang="ar" dir="rtl">ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ</p>
+        <p class="demo__translation" aria-live="polite"></p>
+        <p class="demo__credit"></p>
+      </div>
+      <div class="demo__divider" role="presentation"></div>
+      <div class="panel" role="status">
+        <p class="panel__title"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"/></svg><span>Ibn Kathir's commentary, in <span class="js-name">Hausa</span></span></p>
+        <p class="panel__status when-translating"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>Translating from the Arabic</p>
+        <div class="lines when-translating" aria-hidden="true"><i style="width:96%"></i><i style="width:90%"></i><i style="width:94%"></i><i style="width:67%"></i><i style="width:44%"></i></div>
+        <p class="panel__note when-translating">Ayahs inside the commentary will use published translations, never AI.</p>
+        <p class="panel__status when-ready"><svg class="icon icon--alert" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-alert"/></svg>Draft ready · not reviewed yet</p>
+        <p class="panel__note when-ready">Waiting for a <span class="js-name">Hausa</span> reviewer. Example layout, not real commentary.</p>
+      </div>
+    </div>
+  </div>
+  <p class="source-line">Ayah text and translations come from the Quran Foundation Content API. The commentary is the scholar's Arabic, translated by AI and then checked by a person. Layout shown here is an example.</p>
+</section>
+
+<section class="section section--forest" aria-labelledby="how-title">
+  <div class="section__head"><p class="overline">How a passage reaches you</p><h2 class="h2" id="how-title">From the scholar's Arabic to your language, with a person in the middle.</h2></div>
+  <div class="steps-card">
+    <div class="steps" role="tablist" aria-label="How a passage is checked" aria-orientation="vertical">
+      <button class="step" role="tab" type="button" aria-selected="true"><span class="step__num">1</span><span><span class="step__title">The scholar's Arabic</span><span class="step__body">Ibn Kathir's own words, taken from the Quranic Universal Library (QUL) and shown exactly as published. AI never changes them.</span></span></button>
+      <button class="step" role="tab" type="button" aria-selected="false"><span class="step__num">2</span><span><span class="step__title">An AI draft, labelled</span></span></button>
+      <button class="step" role="tab" type="button" aria-selected="false"><span class="step__num">3</span><span><span class="step__title">A person checks every line</span></span></button>
+      <button class="step" role="tab" type="button" aria-selected="false"><span class="step__num">4</span><span><span class="step__title">Published with a tick</span></span></button>
+    </div>
+    <div class="stage">
+      <div class="visual is-on" role="tabpanel"><span class="chip-label">Original · never changed by AI</span><p class="visual__arabic" lang="ar" dir="rtl">والرب هو : المالك المتصرف ، ويطلق في اللغة على السيد ، وعلى المتصرف للإصلاح</p><p class="visual__cap">Tafsir Ibn Kathir · QUL</p></div>
+      <div class="visual" role="tabpanel"><p class="visual__h">Hausa draft, made by AI</p><div class="stack"><i style="width:100%"></i><i style="width:92%"></i><i style="width:97%"></i><i style="width:60%"></i></div><span class="tag"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-alert"/></svg>Not reviewed yet</span></div>
+      <div class="visual" role="tabpanel"><p class="visual__h">A reviewer's fix</p><div class="diffrow"><span>Ar-Rabb is the</span><span class="rem">owner who has</span><span class="add">Master, the one who sets things right, with</span><span class="chg">full authority</span></div><p class="legend"><span class="a">Added</span><span class="r">Removed</span><span class="c">Changed</span></p></div>
+      <div class="visual" role="tabpanel"><div class="reviewed"><span class="ring"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span><p><strong>Reviewed</strong><span>Checked line by line by a Hausa reviewer</span></p></div><p class="visual__cap">If nobody has checked a passage yet, it shows an exclamation mark instead.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--page" aria-labelledby="trust-title">
+  <div class="section__head"><p class="overline">What AI does, and what it never touches</p><h2 class="h2" id="trust-title">The scholar's words stay exactly as published. AI only helps you read them.</h2></div>
+  <div class="cols">
+    <div class="trust-card">
+      <div class="trust-card__head"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-check"/></svg><div><h3>Never changed by AI</h3><p class="trust-card__sub">Shown exactly as published</p></div></div>
+      <ul><li><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>The Arabic of the Quran, from Quran Foundation.</li><li><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>Ayah translations, each credited to its translator.</li><li><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>The scholar's original Arabic commentary.</li><li><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg>Sourced hadith quotations.</li></ul>
+    </div>
+    <div class="trust-card trust-card--ai">
+      <div class="trust-card__head"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-alert"/></svg><div><h3>Translated by AI, then checked</h3><p class="trust-card__sub">Always labelled, always beside the original</p></div></div>
+      <ul><li><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-alert"/></svg>The scholar's commentary, translated into your language.</li><li><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-alert"/></svg>A tick means a person checked it. An exclamation mark means nobody has yet.</li><li><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-alert"/></svg>The scholar's Arabic is one tap away, so you can check it yourself.</li><li><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-alert"/></svg>Never a ruling. It helps you read, it does not issue fatwas.</li></ul>
+    </div>
+  </div>
+  <p class="source-line">Quran data provided by Quran Foundation. The AI translation sits beside the original and never replaces it.</p>
+</section>
+
+<section class="section--langs" aria-labelledby="langs-title">
+  <p class="overline" id="langs-title">Languages</p>
+  <div class="carousel" aria-hidden="true"><div class="track"><div class="lang-item"><b lang="ha">Hausa</b><span>Hausa</span></div><div class="lang-item"><b lang="sd">سنڌي</b><span>Sindhi</span></div><div class="lang-item"><b lang="sw">Kiswahili</b><span>Swahili</span></div><div class="lang-item"><b lang="zh">中文</b><span>Chinese</span></div><div class="lang-item"><b lang="ja">日本語</b><span>Japanese</span></div><div class="lang-item"><b lang="ha">Hausa</b><span>Hausa</span></div><div class="lang-item"><b lang="sd">سنڌي</b><span>Sindhi</span></div><div class="lang-item"><b lang="sw">Kiswahili</b><span>Swahili</span></div><div class="lang-item"><b lang="zh">中文</b><span>Chinese</span></div><div class="lang-item"><b lang="ja">日本語</b><span>Japanese</span></div><div class="lang-item"><b lang="ha">Hausa</b><span>Hausa</span></div><div class="lang-item"><b lang="sd">سنڌي</b><span>Sindhi</span></div><div class="lang-item"><b lang="sw">Kiswahili</b><span>Swahili</span></div><div class="lang-item"><b lang="zh">中文</b><span>Chinese</span></div><div class="lang-item"><b lang="ja">日本語</b><span>Japanese</span></div></div></div>
+  <p class="sr-only">Hausa, Sindhi, Swahili, Chinese and Japanese.</p>
+  <p class="soon">More languages coming soon</p>
+</section>
+
+<section class="take" aria-labelledby="take-title">
+  <div class="take__copy">
+    <h2 class="h2" id="take-title">Speak one of these languages? Help check a passage.</h2>
+    <p>Reviewers read the AI draft beside the Arabic and fix what's wrong. You don't need to read Arabic to fix grammar and style.</p>
+    <a class="btn btn--primary" href="become-a-reviewer.html">Become a reviewer</a>
+  </div>
+  <div class="fix" aria-label="Example of a suggested fix">
+    <p class="fix__meta">Suggested fix · Hausa · Al-Fatihah 1:2</p>
+    <div class="fix__cur"><span class="fix__meta">Current</span><em>the owner who has authority</em></div>
+    <div class="fix__row fix__row--rem"><b>Removed</b><em>the owner who has authority</em></div>
+    <div class="fix__row fix__row--add"><b>Added</b><em>the Master, who sets things right</em></div>
+    <p class="fix__note">A reviewer checks every suggestion before it changes the passage. Example wording for illustration only.</p>
+  </div>
+</section>
