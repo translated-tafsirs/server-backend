@@ -70,8 +70,7 @@ class ReviewerProfileAdmin(admin.ModelAdmin):
         ReviewerLanguageInline
     ]
 
+    # profiles are created by applying on the site; deleting one removes
+    # the person's reviewer role and languages, not their account
     def has_add_permission(self, request):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
         return False
