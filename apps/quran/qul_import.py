@@ -88,6 +88,30 @@ class Snapshot:
     tafsir_sha256: str
 
 
+def validate_tafsir_groups(tafsir, expected):
+    """Check the QUL object/pointer tafsir format; return (groups, pointers)."""
+    if not tafsir or not set(tafsir) <= expected:
+        raise ValueError('Tafsir is empty or contains unknown verse keys.')
+    groups = {key: row for key, row in tafsir.items() if isinstance(row, dict)}
+    pointers = defaultdict(set)
+    for key, row in tafsir.items():
+        if isinstance(row, str):
+            if row not in groups:
+                raise ValueError(f'Dangling or non-group pointer: {key} -> {row}')
+            pointers[row].add(key)
+        elif not isinstance(row, dict):
+            raise ValueError(f'Invalid Tafsir record: {key}')
+    for key, row in groups.items():
+        members = {key} | pointers[key]
+        if 'ayah_keys' in row:
+            declared = row['ayah_keys']
+            if not isinstance(declared, list) or len(declared) != len(set(declared)) or set(declared) != members:
+                raise ValueError(f'Inconsistent group membership: {key}')
+        if not isinstance(row.get('text'), str) or not row['text'].strip():
+            raise ValueError(f'Missing Tafsir text: {key}')
+    return groups, pointers
+
+
 def load_snapshot(quran_path, tafsir_path, source, surahs_path=DEFAULT_SURAHS):
     quran = read_json(quran_path)
     tafsir = read_json(tafsir_path)
@@ -109,26 +133,7 @@ def load_snapshot(quran_path, tafsir_path, source, surahs_path=DEFAULT_SURAHS):
             row.get('surah') != s or row.get('ayah') != a or
             not isinstance(row.get('text'), str) or not row['text'].strip()):
             raise ValueError(f'Invalid Quran record: {key}')
-    if not tafsir or not set(tafsir) <= expected:
-        raise ValueError('Tafsir is empty or contains unknown verse keys.')
-    # Validate the specific QUL export format before the permissive original parser runs.
-    groups = {key: row for key, row in tafsir.items() if isinstance(row, dict)}
-    pointers = defaultdict(set)
-    for key, row in tafsir.items():
-        if isinstance(row, str):
-            if row not in groups:
-                raise ValueError(f'Dangling or non-group pointer: {key} -> {row}')
-            pointers[row].add(key)
-        elif not isinstance(row, dict):
-            raise ValueError(f'Invalid Tafsir record: {key}')
-    for key, row in groups.items():
-        members = {key} | pointers[key]
-        if 'ayah_keys' in row:
-            declared = row['ayah_keys']
-            if not isinstance(declared, list) or len(declared) != len(set(declared)) or set(declared) != members:
-                raise ValueError(f'Inconsistent group membership: {key}')
-        if not isinstance(row.get('text'), str) or not row['text'].strip():
-            raise ValueError(f'Missing Tafsir text: {key}')
+    groups, pointers = validate_tafsir_groups(tafsir, expected)
     collection = load_qul_quran_script(quran_path)
     collection.add_tafsir_from_qul_json(tafsir_path, source)
     verses = {ayah.key: ayah.text for ayah in collection}
@@ -149,3 +154,31 @@ def load_snapshot(quran_path, tafsir_path, source, surahs_path=DEFAULT_SURAHS):
     if seen != set(tafsir) or len(passages) != len(groups):
         raise ValueError('Parsed Tafsir coverage differs from supplied data.')
     return Snapshot(surahs, verses, tuple(passages), file_hash(quran_path), file_hash(tafsir_path))
+
+
+@dataclass(frozen=True)
+class TranslationSnapshot:
+    passages: tuple[Passage, ...]
+    sha256: str
+
+
+def ayah_order(key):
+    return parse_ayah_key(key)
+
+
+def load_translation(tafsir_path, expected):
+    """Read a translated tafsir in the same QUL format as the Arabic files.
+
+    `expected` is the set of ayah keys the translation may refer to.
+    """
+    tafsir = read_json(tafsir_path)
+    groups, pointers = validate_tafsir_groups(tafsir, expected)
+    passages = []
+    for key in sorted(groups, key=ayah_order):
+        html = groups[key]['text']
+        text = readable_text(html)
+        if not text:
+            raise ValueError(f'Empty readable translation: {key}')
+        keys = tuple(sorted({key} | pointers[key], key=ayah_order))
+        passages.append(Passage(key, keys, text, html))
+    return TranslationSnapshot(tuple(passages), file_hash(tafsir_path))
