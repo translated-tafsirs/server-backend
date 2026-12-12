@@ -150,6 +150,16 @@ Open:
 - <http://localhost:8000/api/v1/docs> to explore the API
 - <http://localhost:8000/admin/> for the admin site, including **Content › Languages**
 
+### Deleting in the admin
+
+- **Translations.** Deleting a translation also deletes its revisions, reviewer reports and maintainer decisions. To remove a whole import, filter **Reviews › Translations** by language and tafsir, tick the box at the top, choose "Select all", then pick "Delete selected translations". The confirmation page lists how many of each kind of record will go.
+- **Tafsir sources and entries.** Deleting one also deletes its entries, segments and their translations, with the same confirmation. Surahs and ayahs stay.
+- **Single records.**
+  - A reviewer report can be deleted on its own.
+  - Deleting a maintainer decision undoes it: that version goes back to waiting for review.
+  - Deleting a reviewer profile removes the person's reviewer role and languages, but keeps their account.
+- **Read-only.** Revisions and segments can be viewed but not edited or deleted on their own. Review history changes only through the review pages.
+
 ---
 
 ## Configuration

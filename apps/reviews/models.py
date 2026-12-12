@@ -176,6 +176,8 @@ class Review(models.Model):
 
     class Meta:
 
+        verbose_name = "maintainer decision"
+
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(
