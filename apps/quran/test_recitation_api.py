@@ -19,15 +19,16 @@ class RecitationAPITests(TestCase):
         self.assertEqual(body['reciter'], 'Mishary Rashid Alafasy')
         self.assertEqual(body['credits'], [{'name': 'Al Quran Cloud', 'url': 'https://alquran.cloud/cdn'}])
         self.assertEqual(body['ayahs'], [
-            {'verse_key': '2:255', 'url': f'{BASE}/262.mp3', 'segments': [], 'source': 'alquran_cloud'},
-            {'verse_key': '2:256', 'url': f'{BASE}/263.mp3', 'segments': [], 'source': 'alquran_cloud'},
+            {'verse_key': '2:255', 'url': f'{BASE}/262.mp3', 'segments': [], 'source': 'alquran_cloud', 'start_ms': None, 'end_ms': None},
+            {'verse_key': '2:256', 'url': f'{BASE}/263.mp3', 'segments': [], 'source': 'alquran_cloud', 'start_ms': None, 'end_ms': None},
         ])
 
     @patch('apps.quran.recitation.qul_index', return_value=QUL)
     def test_qul_audio_and_word_timings(self, _index):
         body = self.client.get('/api/v1/quran/surahs/1/recitation', {'from_ayah': 1, 'to_ayah': 2}).json()
         self.assertEqual(body['ayahs'][0], {'verse_key': '1:1', 'url': 'https://example.test/qul.mp3',
-                                            'segments': [[1, 0, 300], [2, 300, 700]], 'source': 'qul'})
+                                            'segments': [[1, 0, 300], [2, 300, 700]], 'source': 'qul',
+                                            'start_ms': None, 'end_ms': None})
         self.assertEqual(body['ayahs'][1]['source'], 'alquran_cloud')
         # a credit for each source actually used
         self.assertEqual([c['name'] for c in body['credits']], ['QUL', 'Al Quran Cloud'])

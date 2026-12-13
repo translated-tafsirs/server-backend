@@ -26,6 +26,11 @@ class RecitationAyahSchema(Schema):
     # when the QUL export isn't installed (audio-only fallback)
     segments: list[list[int]]
     source: str
+    # Surah-file reciters: where this ayah starts and ends in the file at `url` (the same
+    # file for every ayah of the surah); segments are counted from start_ms. None for a
+    # file of its own.
+    start_ms: int | None = None
+    end_ms: int | None = None
 
 
 class RecitationCreditSchema(Schema):
@@ -34,16 +39,17 @@ class RecitationCreditSchema(Schema):
 
 
 class ReciterSchema(Schema):
-    id: int
+    # a Quran Foundation recitation id ("7"), or "c<id>" for a surah-file reciter
+    id: str
     name: str
     style: str = ""
 
 
 class RecitationSchema(Schema):
-    """Recorded audio for a run of ayahs, one file per ayah, in order."""
+    """Recorded audio for a run of ayahs, in order: a file per ayah, or one surah file."""
 
     reciter: str
-    reciter_id: int
+    reciter_id: str
     # True when the chosen reciter wasn't available and the default plays instead
     fallback: bool = False
     credits: list[RecitationCreditSchema]

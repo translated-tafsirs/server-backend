@@ -48,9 +48,10 @@ def get_ayah(request, surah_number: int, ayah_number: int):
     response=RecitationSchema,
 )
 def surah_recitation(request, number: int, from_ayah: int = 1, to_ayah: int | None = None,
-                     reciter: int | None = None):
-    """Recorded audio for ayahs from_ayah..to_ayah of a surah, one file per ayah,
-    with QUL's word timings when installed, for the reader's passage player.
+                     reciter: str | None = None):
+    """Recorded audio for ayahs from_ayah..to_ayah of a surah, for the reader's passage
+    player: a file per ayah, or one surah file with each ayah's place in it, and word
+    timings where they exist.
     Streamed by the browser (see recitation.py); this server only supplies the
     addresses."""
 
@@ -70,7 +71,8 @@ def surah_recitation(request, number: int, from_ayah: int = 1, to_ayah: int | No
     response=list[ReciterSchema],
 )
 def list_reciters(request):
-    """Reciters for the player's menu: Quran Foundation's recitations, or only the default
+    """Reciters for the player's menu: Quran Foundation's recitations and surah-file
+    reciters (as on quran.com), or only the default
     (Mishary Rashid Alafasy) when Quran Foundation isn't available."""
 
     return recitation.reciters()
