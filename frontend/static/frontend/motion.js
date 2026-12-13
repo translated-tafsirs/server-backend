@@ -1,6 +1,7 @@
 /* Landing-only scroll reveals, no library. Skipped for reduced motion and when IntersectionObserver is missing. */
 (function () {
-  var items = document.querySelectorAll('.hero h1, .hero__arches, .hero__actions, .section-head, .step, .trust-col, .take .card, .take h2');
+  if (!document.querySelector('.hero')) return;
+  var items = document.querySelectorAll('.hero h1, .hero__arches, .hero__actions, .section__head, .step, .trust-card, .take__copy, .fix');
   if (!items.length || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.documentElement.classList.add('motion-on');
   var i = 0;
