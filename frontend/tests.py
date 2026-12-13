@@ -88,4 +88,6 @@ class PageTests(TestCase):
             with self.subTest(page=name):
                 url = "/" if name == "index" else f"/{name}.html"
                 footer = self.client.get(url).content.decode().split('<footer', 1)[1]
-                self.assertIn('<a href="my-suggestions.html">My suggestions</a>', footer)
+                # once, in Help, where "Suggest a fix" (a page that needs a passage) was
+                self.assertEqual(footer.count('<a href="my-suggestions.html">My suggestions</a>'), 1)
+                self.assertNotIn('href="suggest-a-fix.html"', footer)
