@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Judge sign-in · Translated Tafsirs</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:360px;margin:64px auto;padding:0 16px;color:#1d211f;background:#f3ede1}
+label{display:block;margin:14px 0 4px;font-weight:600}
+input{width:100%;box-sizing:border-box;padding:10px;font:inherit;border:1px solid #8a8577;border-radius:6px;background:#fff}
+button{margin-top:18px;padding:10px 18px;font:inherit;background:#2f4a3e;color:#fff;border:0;border-radius:6px;cursor:pointer}
+.err{color:#9b2c1f;margin-top:12px}
+small{color:#5b605c}
+</style>
+</head>
+<body>
+<h1>Judge sign-in</h1>
+<small>For judging only. Sign in with the username and password you were given.</small>
+<form method="post">
+{% csrf_token %}
+<input type="hidden" name="next" value="{{ next }}">
+<label for="u">Username</label>
+<input id="u" name="username" autocomplete="username" value="{{ username }}" required autofocus>
+<label for="p">Password</label>
+<input id="p" name="password" type="password" autocomplete="current-password" required>
+{% if error %}<p class="err" role="alert">{{ error }}</p>{% endif %}
+<button type="submit">Sign in</button>
+</form>
+</body>
+</html>
