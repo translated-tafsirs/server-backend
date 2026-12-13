@@ -5,7 +5,8 @@
 
    Controls, like a browser's own player: play/pause, stop, previous/next ayah, a seek bar
    across the whole passage (with each ayah's start marked) and the elapsed/total time,
-   volume with mute, and speed. Volume, mute and speed are remembered.
+   volume with mute, speed, and the reciter (from GET /api/v1/quran/reciters). Volume, mute,
+   speed and reciter are remembered.
    The ayah being recited is highlighted, its words light up as they're recited when timings
    exist, and each ayah's number plays from that ayah.
 
@@ -93,9 +94,11 @@
     s = Math.floor(s); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
   }
   var SPEEDS = [0.75, 1, 1.25, 1.5];
+  var reciterList = null;
+  function reciters() { return reciterList || (reciterList = T.api.get('/quran/reciters').catch(function () { return []; })); }
 
   T.recitation = function (container) {
-    var audio = new Audio(), queue = null, line = null, durations = [], token = 0, bar = null, dragging = false, frame = null;
+    var audio = new Audio(), queue = null, line = null, durations = [], token = 0, bar = null, dragging = false, frame = null, here = null;
     audio.preload = 'none';
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var pref = function (k, d) { try { return T.pref.get(k, d); } catch (e) { return d; } };
@@ -212,7 +215,7 @@
       var seek = $('[data-seek]'); seek.max = String(line.total); seek.disabled = !line.total;
     }
 
-    function build(r) {
+    function build(r, list) {
       bar = document.createElement('div');
       bar.className = 'recite'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Recitation');
       bar.innerHTML =
@@ -231,6 +234,9 @@
           '<input type="range" min="0" max="1" step="0.05" data-volume aria-label="Volume"></span>' +
           '<label class="recite__speed"><span class="sr-only">Speed</span><select data-speed>' +
             SPEEDS.map(function (s) { return '<option value="' + s + '">' + s + '×</option>'; }).join('') + '</select></label>' +
+          (list.length > 1 ? '<label class="recite__reciter"><span class="sr-only">Reciter</span><select data-reciter>' +
+            list.map(function (x) { return '<option value="' + x.id + '">' + T.esc(x.name + (x.style ? ' · ' + x.style : '')) + '</option>'; }).join('') +
+            '</select></label>' : '') +
         '</div>' +
         '<p class="recite__credit"></p>';
       var credit = bar.querySelector('.recite__credit');
@@ -272,6 +278,14 @@
       $('[data-mute]').addEventListener('click', function () {
         if (audio.muted || audio.volume === 0) { audio.muted = false; if (audio.volume === 0) audio.volume = 1; } else audio.muted = true;
       });
+      var who = $('[data-reciter]');
+      if (who) {
+        who.value = String(r.reciter_id);
+        who.addEventListener('change', function () {
+          try { T.pref.set('recite-reciter', who.value); } catch (e) {}
+          if (here) attach(here[0], here[1]);
+        });
+      }
       var speed = $('[data-speed]');
       speed.value = String(audio.playbackRate);
       speed.addEventListener('change', function () {
@@ -285,12 +299,21 @@
        (another passage) makes an older one do nothing. */
     function attach(surah, keys) {
       var mine = ++token;
-      stop(); queue = null; bar = null;
+      stop(); queue = null; here = [surah, keys];
+      var old = container.querySelector('.recite'); if (old) old.remove();
+      bar = null;
+      /* the ayat may carry word marks from another reciter: back to plain text */
+      container.querySelectorAll('.ayah-row__arabic').forEach(function (ar) { if (ar.querySelector('[data-recitation-word]')) ar.textContent = ar.textContent; });
       var first = Number(keys[0].split(':')[1]), last = Number(keys[keys.length - 1].split(':')[1]);
-      return T.api.get('/quran/surahs/' + surah + '/recitation', { from_ayah: first, to_ayah: last }).then(function (r) {
+      var params = { from_ayah: first, to_ayah: last }, chosen = pref('recite-reciter', '');
+      return reciters().then(function (list) {
+        if (chosen && list.some(function (x) { return String(x.id) === chosen; })) params.reciter = chosen;
+        return T.api.get('/quran/surahs/' + surah + '/recitation', params).then(function (r) { return [r, list]; });
+      }).then(function (both) {
+        var r = both[0], list = both[1];
         if (mine !== token || !r.ayahs.length) return;
         queue = T.recitationQueue(r.ayahs);
-        build(r);
+        build(r, list);
         measure(r.ayahs, mine); marks();
         var order = r.ayahs.map(function (a) { return a.verse_key; });
         rows().forEach(function (row) {
@@ -305,7 +328,7 @@
           btn.addEventListener('click', function () { play(at, 0); });
           m.replaceWith(btn);
         });
-        ui();
+        ui(r.fallback ? 'That reciter isn’t available right now, so ' + r.reciter + ' is playing.' : null);
       }).catch(function () { /* no audio for this passage: the ayat still read fine */ });
     }
 

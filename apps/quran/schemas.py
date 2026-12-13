@@ -33,9 +33,18 @@ class RecitationCreditSchema(Schema):
     url: str
 
 
+class ReciterSchema(Schema):
+    id: int
+    name: str
+    style: str = ""
+
+
 class RecitationSchema(Schema):
     """Recorded audio for a run of ayahs, one file per ayah, in order."""
 
     reciter: str
+    reciter_id: int
+    # True when the chosen reciter wasn't available and the default plays instead
+    fallback: bool = False
     credits: list[RecitationCreditSchema]
     ayahs: list[RecitationAyahSchema]

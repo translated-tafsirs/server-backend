@@ -257,15 +257,19 @@ All API paths are under `/api/v1/`. The full schema is at `/api/v1/openapi.json`
 
 ### Ayah recitation
 
-The reader has one player above the ayat of a passage (`frontend/static/frontend/recitation.js`), with a browser player's controls: play/pause, stop, previous/next ayah, a seek bar across the whole passage (each ayah's start marked) with elapsed and total time, volume with mute, and speed (0.75× to 1.5×). Volume, mute and speed are remembered. The ayah being recited is highlighted, each ayah's number plays from that ayah, and with QUL word timings the words light up as they're recited.
+The reader has one player above the ayat of a passage (`frontend/static/frontend/recitation.js`), with a browser player's controls: play/pause, stop, previous/next ayah, a seek bar across the whole passage (each ayah's start marked) with elapsed and total time, volume with mute, speed (0.75× to 1.5×) and the reciter. Volume, mute, speed and reciter are remembered. The ayah being recited is highlighted, each ayah's number plays from that ayah, and with QUL word timings the words light up as they're recited.
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/quran/surahs/{n}/recitation?from_ayah=&to_ayah=` | none | One recorded file per ayah, in order: `url`, `segments` (QUL word timings, `[word, start ms, end ms]`, or empty) and `source`, plus the `reciter` and a credit for each source used. Defaults to the whole surah; `400` outside the surah, `404` for no such surah |
+| GET | `/quran/reciters` | none | Reciters for the player: Quran Foundation's recitations (`id`, `name`, `style`), or only Mishary Rashid Alafasy without Quran Foundation |
+| GET | `/quran/surahs/{n}/recitation?from_ayah=&to_ayah=&reciter=` | none | One recorded file per ayah, in order: `url`, `segments` (word timings, `[word, start ms, end ms]`, or empty) and `source`, plus the `reciter`, `reciter_id`, `fallback` (the chosen reciter wasn't available, so the default plays) and a credit for each source used. Defaults to the whole surah and Alafasy; `400` outside the surah or for a reciter not in the list, `404` for no such surah |
 
-The audio is Mishary Rashid Alafasy, streamed by the browser (not proxied by Django). `apps/quran/recitation.py`:
+The audio is streamed by the browser (not proxied by Django). Word timings belong to one recording, so a file and its timings always come from the same source. `apps/quran/recitation.py`, for the default reciter (Mishary Rashid Alafasy, `QF_RECITATION_ID`, default 7):
 - With QUL's ayah-by-ayah export installed (`apps/quran/data/alafasy_recitation.json`, or the path in `QUL_RECITATION_JSON`; git-ignored, review QUL's licence before redistributing), each ayah uses QUL's file and word timings. Check an export with `python apps/quran/recitation.py path/to/export.json`.
-- Otherwise each ayah uses the [Al Quran Cloud audio CDN](https://alquran.cloud/cdn) (128 kbps), with no word timings.
+- Otherwise **Quran Foundation**: `GET /recitations/{id}/by_chapter/{surah}?fields=segments` gives each ayah's file (on `QF_AUDIO_BASE`, default `https://verses.quran.com/`) and its word timings, cached per surah.
+- If Quran Foundation isn't configured or refuses, the [Al Quran Cloud audio CDN](https://alquran.cloud/cdn) (128 kbps), with no word timings.
+
+Other reciters come only from Quran Foundation; if one isn't available, the default plays and the player says so. If your Quran Foundation client uses granular scopes, it may need an audio scope in `QF_CONTENT_SCOPE` for recitations. Check what the player gets with `python manage.py check_recitation <surah> [--reciter <id>]`: it lists the reciters, the files and timings Quran Foundation returns, and what the player is served.
 
 The seek bar needs each file's length, so when a passage opens the browser reads each file's header (not the audio). Verse responses (`/quran/…/ayahs`, `/content/…/verses`) don't carry audio.
 
