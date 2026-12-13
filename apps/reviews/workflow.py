@@ -8,6 +8,9 @@ recommendations, maintainer decisions and report resolution while reusing
 the existing VerificationService domain logic.
 """
 
+from datetime import timedelta
+
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.utils import timezone
 
@@ -27,11 +30,16 @@ from .models import (
 )
 
 from .permissions import (
+    can_review,
     require_reviewer,
     require_maintainer,
 )
 
 from .repository import user_identity
+from .visibility import is_public
+
+# how many fixes a reader (not a reviewer of that language) can suggest in a day
+READER_SUGGESTIONS_PER_DAY = 30
 from .services import get_verification_service
 
 
@@ -99,10 +107,12 @@ def submit_report(
         translation_id
     )
 
-    require_reviewer(
-        reviewer,
-        translation.language,
-    )
+    if not can_review(reviewer, translation.language):
+        # any signed-in reader can suggest a fix with new wording; it goes
+        # into the review queue like a reviewer's fix
+        version = reader_base_version(
+            reviewer, translation, version, kind, new_text,
+        )
 
     revision = get_revision(
         translation,
@@ -170,6 +180,47 @@ def submit_report(
         description=description,
         proposed_revision=proposed_revision,
     )
+
+def reader_base_version(reader, translation, version, kind, new_text):
+    """Checks a reader's suggested fix and returns the version to base it on.
+
+    Readers (signed in, not reviewers of the language) may only suggest new
+    wording, on a passage readers can see, up to READER_SUGGESTIONS_PER_DAY
+    a day. They see the published version: if a newer version was sent back,
+    the fix is based on that one; if a fix is still waiting for review, they
+    have to wait until a reviewer has checked it.
+    """
+
+    if not reader.is_authenticated or not reader.is_active:
+        raise PermissionDenied("Sign in to suggest a fix.")
+
+    if kind != ReportKind.ISSUE or new_text is None:
+        raise PermissionDenied(
+            "Readers can suggest new wording. Reviewing is for reviewers."
+        )
+
+    if not is_public(translation):
+        raise NotFound("Translation not found.")
+
+    since = timezone.now() - timedelta(days=1)
+    if ReviewerReport.objects.filter(
+        reviewer=reader, created_at__gte=since,
+    ).count() >= READER_SUGGESTIONS_PER_DAY:
+        raise Conflict(
+            f"You have sent {READER_SUGGESTIONS_PER_DAY} suggestions "
+            "today. Please try again tomorrow."
+        )
+
+    latest = translation.revisions.order_by("-version").first()
+
+    if latest.status == "pending" and latest.version != version:
+        raise Conflict(
+            "A fix for this passage is already waiting for review. "
+            "You can suggest another once a reviewer has checked it."
+        )
+
+    return latest.version
+
 
 # maintainer decision
 

@@ -39,3 +39,8 @@
 .sugg { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; background: var(--bg-raised); border: 1px solid var(--border-default); border-radius: 12px; }
 .sugg h2 { font: 500 14px/22px var(--font-ui); }
 .sugg p { font: 400 15px/24px var(--font-ui); color: var(--text-muted); }
+/* My suggestions: where each one stands */
+.status--ok i { background: var(--status-reviewed); }
+.status--no i { background: var(--ink-700); }
+.sugg__comment { font-style: italic; }
+.sugg .prose p { color: var(--text-primary); }

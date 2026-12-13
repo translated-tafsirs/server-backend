@@ -79,6 +79,7 @@
       m.className = 'account-menu'; m.hidden = true; m.setAttribute('role', 'menu');
       m.innerHTML = '<p>' + (name ? 'Signed in as ' + T.esc(name) + ' · ' : 'Signed in with Quran ID · ') + role + (acc.reviewer_status === 'pending' ? ' (reviewer application pending)' : '') + '</p>' +
         '<a href="my-notes.html" role="menuitem">My notes</a>' +
+        '<a href="my-suggestions.html" role="menuitem">My suggestions</a>' +
         (T.isReviewer(acc) ? '<a href="ai-review.html" role="menuitem">AI translation review</a><a href="review-queue.html" role="menuitem">Review queue</a>' : '') +
         '<button type="button" role="menuitem" data-out>Sign out</button>';
       wrap.appendChild(m);
@@ -86,6 +87,14 @@
       document.addEventListener('click', function () { m.hidden = true; nb.setAttribute('aria-expanded', 'false'); });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !m.hidden) { m.hidden = true; nb.focus(); } });
       m.querySelector('[data-out]').addEventListener('click', T.signOut);
+    }
+    /* the phone menu gets My suggestions too, after My notes */
+    var drawerNotes = document.querySelector('.drawer__panel a[href="my-notes.html"]');
+    if (drawerNotes) {
+      var ds = document.createElement('a');
+      ds.className = 'nav-link'; ds.href = 'my-suggestions.html'; ds.textContent = 'My suggestions';
+      if (/my-suggestions\.html$/.test(location.pathname)) ds.setAttribute('aria-current', 'page');
+      drawerNotes.insertAdjacentElement('afterend', ds);
     }
     var drawerBtn = document.querySelector('.drawer__panel .btn--primary');
     if (drawerBtn) { drawerBtn.textContent = 'Sign out'; drawerBtn.removeAttribute('href'); drawerBtn.setAttribute('role', 'button'); drawerBtn.addEventListener('click', function (e) { e.preventDefault(); T.signOut(); }); }

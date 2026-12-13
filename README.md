@@ -289,7 +289,9 @@ Readers only get passages that are **released** (a maintainer released that tafs
 
 ### Reviews
 
-All require a signed-in reviewer or maintainer for the translation's language.
+All require a signed-in reviewer or maintainer for the translation's language, except two. Any signed-in reader can **suggest a fix** (`POST …/report` with `kind: "issue"` and `new_text`), and anyone signed in can read **`/reviews/my-suggestions`**.
+
+A reader's fix goes into the review queue like a reviewer's, as the newest proposed version. Readers can only suggest new wording, on passages readers can see, up to 30 a day. If a fix for the passage is already waiting for review, they get a `409` until a reviewer has checked it (the public translation's `has_pending_amendment` says so beforehand). If the newest version was sent back, their fix is based on it.
 
 | Method | Path | Description |
 |---|---|---|
@@ -299,7 +301,8 @@ All require a signed-in reviewer or maintainer for the translation's language.
 | GET | `/reviews/translations/{id}/history` | All revisions |
 | GET | `/reviews/translations/{id}/compare?old_version=&new_version=` | Diff between two revisions |
 | GET | `/reviews/translations/{id}/reports` | Reports on a translation |
-| POST | `/reviews/translations/{id}/report` | Report an issue, propose new text or recommend verification |
+| POST | `/reviews/translations/{id}/report` | Report an issue, propose new text or recommend verification. Readers: propose new text only |
+| GET | `/reviews/my-suggestions` | The signed-in person's suggested fixes, newest first, each with `state`: `waiting`, `approved`, `sent_back` or `not_used` (any signed-in user) |
 | POST | `/reviews/translations/{id}/approve` | Approve a revision (maintainer) |
 | POST | `/reviews/translations/{id}/reject` | Reject a revision (maintainer) |
 | POST | `/reviews/translations/{id}/reports/{report_id}/resolve` | Resolve or dismiss a report (maintainer). Resolving just closes the report. A report whose proposed fix is still waiting closes when that fix is merged |
@@ -327,7 +330,7 @@ All require a signed-in reviewer or maintainer for the translation's language.
 
 | Role | Meaning |
 |---|---|
-| `user` | Signed in. Can read and apply to become a reviewer |
+| `user` | Signed in. Can read, suggest fixes and apply to become a reviewer |
 | `reviewer` | Approved reviewer for one or more languages. Can see the queue and file reports |
 | `maintainer` | Reviewer with decision rights (`can_decide`) for a language. Can approve, reject, resolve, and release a whole translation to readers |
 

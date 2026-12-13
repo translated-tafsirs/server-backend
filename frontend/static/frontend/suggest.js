@@ -1,9 +1,10 @@
 /* Suggest a fix, for one translated tafsir segment.
    suggest-a-fix.html?t=<translation id>  or  ?e=<tafsir entry>&lang=<code>
-   Reviewers for the language: sent as a report with the new text
-   (POST /api/v1/reviews/translations/<id>/report, kind "issue").
-   Other readers: the backend has no reader suggestions yet, so it is kept
-   on this device and shown in My suggestions. */
+   Everyone signed in sends it as a report with the new text
+   (POST /api/v1/reviews/translations/<id>/report, kind "issue"), which puts it in
+   the review queue. Readers who don't review the language build on the published
+   version; if a fix is already waiting for review they have to wait (the server
+   says so too). Follow it in My suggestions. */
 (function () {
   var T = window.TT, esc = T.esc, $ = function (x) { return document.querySelector(x); };
   var ta = document.getElementById('mine'); if (!ta) return;
@@ -45,9 +46,12 @@
     curEl.dataset.text = t.text; curEl.innerHTML = T.markdown(t.text, 'cur'); curEl.dir = L.direction; curEl.lang = t.language;
     ar.innerHTML = T.arabic(t.source_html, t.source_arabic, 'ar');
     ta.value = t.text; ta.dir = L.direction; ta.lang = t.language;
+    var waiting = !isReviewerFor(t.language) && t.has_pending_amendment;
     $('[data-send-note]').textContent = isReviewerFor(t.language)
       ? 'You review ' + L.name + ', so this goes straight to the review queue.'
-      : 'Reader suggestions are kept on this device for now. You can follow them in My suggestions.';
+      : waiting ? 'A fix for this passage is already waiting for review. You can suggest another once a reviewer has checked it.'
+      : 'This goes to the ' + L.name + ' reviewers. A reviewer checks it against the Arabic before it changes the passage. You can follow it in My suggestions.';
+    form.querySelector('[type=submit]').disabled = waiting;
     render();
   }
   function fail(m) { $('[data-sub]').textContent = m; form.hidden = true; }
@@ -82,16 +86,9 @@
     var comment = document.getElementById('why').value.trim();
     var description = (reasons.length ? reasons.join(', ') + '. ' : '') + comment || 'Proposed fix.';
 
-    if (isReviewerFor(current.language)) {
-      T.api.post('/reviews/translations/' + encodeURIComponent(current.id) + '/report', {
-        version: current.version, kind: 'issue', description: description, new_text: text
-      }).then(function () { location.href = 'suggestion-sent.html'; })
-        .catch(function (e) { if (!T.handleAuthError(e)) err.textContent = e.message; });
-      return;
-    }
-    var list = JSON.parse(localStorage.getItem('tt-suggestions') || '[]'), d = new Date();
-    list.unshift({ id: Date.now(), ref: (langs[current.language] || {}).name + ' · ' + current.segment_id, text: text, reasons: reasons, comment: comment,
-      date: d.getDate() + ' ' + d.toLocaleString('en-GB', { month: 'short' }), status: 'Kept on this device' });
-    localStorage.setItem('tt-suggestions', JSON.stringify(list)); location.href = 'suggestion-sent.html';
+    T.api.post('/reviews/translations/' + encodeURIComponent(current.id) + '/report', {
+      version: current.version, kind: 'issue', description: description, new_text: text
+    }).then(function () { location.href = 'suggestion-sent.html' + (back && /^[\w-]+\.html(\?.*)?$/.test(back) ? '?back=' + encodeURIComponent(back) : ''); })
+      .catch(function (e) { if (!T.handleAuthError(e)) err.textContent = e.message; });
   });
 })();
