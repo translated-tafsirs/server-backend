@@ -74,3 +74,16 @@ test('word states follow the time, including gaps and the end', () => {
   s = TT.recitationWordStates(segments, 0, true);             // ended: all done
   assert.deepEqual([...s.done].sort(), [1, 2]);
 });
+
+test('an ayah in a surah file plays from its start to its end; its own file plays whole', () => {
+  const T = load();
+  assert.deepEqual({...T.recitationSpan({start_ms: 6493, end_ms: 11546})},
+    {ranged: true, from: 6.493, to: 11.546, length: 5.053});
+  const own = T.recitationSpan({url: 'a.mp3', start_ms: null, end_ms: null});
+  assert.equal(own.ranged, false);
+  assert.equal(own.from, 0);
+  assert.equal(own.to, Infinity);
+  assert.ok(Number.isNaN(own.length));
+  assert.equal(T.recitationSpan({start_ms: 500, end_ms: 500}).ranged, false);   // no length: not a range
+  assert.equal(T.recitationSpan(null).ranged, false);
+});

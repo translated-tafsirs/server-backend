@@ -1,7 +1,8 @@
 /* Passage recitation: one player above the ayat of a passage.
-   GET /api/v1/quran/surahs/<n>/recitation?from_ayah=&to_ayah= gives one recorded file per ayah
-   (Mishary Rashid Alafasy), with QUL's word timings when the QUL export is installed
-   (apps/quran/recitation.py), else the Al Quran Cloud CDN with none.
+   GET /api/v1/quran/surahs/<n>/recitation?from_ayah=&to_ayah=&reciter= gives each ayah's
+   recording with its word timings where they exist (apps/quran/recitation.py): a file per
+   ayah, or, for surah-file reciters, one file for the surah with each ayah's start_ms and
+   end_ms in it. Word timings are always counted from the ayah's start.
 
    Controls, like a browser's own player: play/pause, stop, previous/next ayah, a seek bar
    across the whole passage (with each ayah's start marked) and the elapsed/total time,
@@ -11,7 +12,7 @@
    exist, and each ayah's number plays from that ayah.
 
    The order, timeline and word logic (TT.recitationQueue, .recitationTimeline,
-   .recitationWords, .recitationWordStates) don't touch the page, so node tests them
+   .recitationWords, .recitationSpan, .recitationWordStates) don't touch the page, so node tests them
    (frontend/test_recitation.js). */
 (function (T) {
   /* ---- Logic without the page ---- */
@@ -77,6 +78,15 @@
     return { done: done, current: current };
   };
 
+  /* Where an ayah is in its file, in seconds: from 0 to the end for a file of its own,
+     from start_ms to end_ms in a surah file. length is NaN when only the file can tell. */
+  T.recitationSpan = function (item) {
+    var ranged = !!item && isFinite(item.start_ms) && isFinite(item.end_ms) && item.end_ms > item.start_ms;
+    return ranged
+      ? { ranged: true, from: item.start_ms / 1000, to: item.end_ms / 1000, length: (item.end_ms - item.start_ms) / 1000 }
+      : { ranged: false, from: 0, to: Infinity, length: NaN };
+  };
+
   /* ---- The player ---- */
 
   var ICONS = {
@@ -107,6 +117,9 @@
     audio.playbackRate = SPEEDS.indexOf(Number(pref('recite-speed', '1'))) > -1 ? Number(pref('recite-speed', '1')) : 1;
 
     function $(sel) { return bar && bar.querySelector(sel); }
+    function span() { return T.recitationSpan(queue && queue.current()); }
+    /* seconds into the current ayah (a surah file holds the ayah from span.from) */
+    function within() { return Math.max(0, audio.currentTime - span().from); }
     function rows() { return container.querySelectorAll('.ayah-row[data-key]'); }
     function rowFor(item) { return item ? container.querySelector('.ayah-row[data-key="' + item.verse_key + '"]') : null; }
 
@@ -117,7 +130,7 @@
       container.querySelectorAll('[data-recitation-word]').forEach(function (w) {
         var row = w.closest('.ayah-row'), mine = cur && row && row.dataset.key === cur.verse_key;
         if (!mine) { w.classList.remove('is-reciting', 'is-recited'); return; }
-        var st = T.recitationWordStates(cur.segments, audio.currentTime * 1000, ended);
+        var st = T.recitationWordStates(cur.segments, within() * 1000, ended);
         var p = Number(w.dataset.recitationWord);
         w.classList.toggle('is-recited', st.done.has(p) && st.current !== p);
         w.classList.toggle('is-reciting', st.current === p);
@@ -126,12 +139,36 @@
     function tick() {
       frame = null;
       if (audio.paused) return;
+      if (boundary()) return;
       paint(false); progress();
       frame = requestAnimationFrame(tick);
     }
+    /* In a surah file the ayah ends before the file does: at its end, go on to the next ayah.
+       When the next ayah follows on in the same file, keep playing without a seek. */
+    function boundary() {
+      var sp = span();
+      if (!sp.ranged || audio.paused || audio.currentTime < sp.to) return false;
+      paint(true);
+      var n = queue.index + 1, next = queue.items[n];
+      if (!next) { stop(); return true; }
+      var ns = T.recitationSpan(next);
+      if (next.url === audio.src && ns.ranged && Math.abs(ns.from - sp.to) < 0.25) {
+        queue.start(n); paint(false); ui(); follow(next);
+        return false;
+      }
+      play(n, 0);
+      return true;
+    }
+    function follow(item) {
+      var row = rowFor(item);
+      if (row && row.scrollIntoView) {
+        var r = row.getBoundingClientRect();
+        if (r.top < 0 || r.bottom > innerHeight) row.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+      }
+    }
     function progress() {
       if (!bar) return;
-      var i = queue ? queue.index : -1, t = i < 0 ? 0 : line.at(i, audio.currentTime);
+      var i = queue ? queue.index : -1, t = i < 0 ? 0 : line.at(i, within());
       if (!dragging) $('[data-seek]').value = String(t);
       $('[data-time]').textContent = clock(dragging ? Number($('[data-seek]').value) : t) + ' / ' + (line.known ? clock(line.total) : '–:––');
       $('[data-seek]').style.setProperty('--done', (line.total ? Math.min(100, t / line.total * 100) : 0) + '%');
@@ -149,23 +186,19 @@
       progress();
     }
 
-    /* start ayah `index` at `time` seconds */
+    /* start ayah `index` at `time` seconds into it */
     function play(index, time) {
       var item = queue.start(index);
       if (!item) return;
-      var seekTo = function () { try { audio.currentTime = time || 0; } catch (e) {} };
+      var target = T.recitationSpan(item).from + (time || 0);
+      var seekTo = function () { try { audio.currentTime = target; } catch (e) {} };
       if (audio.src !== item.url) {
         /* a new file: its position can only be set once its details have loaded (the old
            file's readyState still shows until then) */
         audio.src = item.url; audio.playbackRate = Number(pref('recite-speed', '1')) || 1;
-        if (time) audio.addEventListener('loadedmetadata', seekTo, { once: true });
+        if (target) audio.addEventListener('loadedmetadata', seekTo, { once: true });
       } else seekTo();
-      paint(false); ui();
-      var row = rowFor(item);
-      if (row && row.scrollIntoView) {
-        var r = row.getBoundingClientRect();
-        if (r.top < 0 || r.bottom > innerHeight) row.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
-      }
+      paint(false); ui(); follow(item);
       var p = audio.play();
       if (p && p.catch) p.catch(function (e) { if (e && e.name !== 'AbortError') failed(); });
     }
@@ -186,7 +219,8 @@
     });
     audio.addEventListener('playing', function () { ui(); if (frame === null) frame = requestAnimationFrame(tick); });
     audio.addEventListener('pause', function () { ui(); });
-    audio.addEventListener('timeupdate', function () { if (audio.paused) { paint(false); progress(); } });
+    /* timeupdate also runs in a background tab, where animation frames stop */
+    audio.addEventListener('timeupdate', function () { if (!boundary() && audio.paused) { paint(false); progress(); } });
     audio.addEventListener('error', function () { if (queue && queue.current()) failed(); });
     audio.addEventListener('volumechange', function () {
       try { T.pref.set('recite-volume', String(audio.volume)); T.pref.set('recite-muted', audio.muted ? '1' : '0'); } catch (e) {}
@@ -197,9 +231,14 @@
 
     /* each file's length, for the passage-long seek bar (metadata only) */
     function measure(items, mine) {
-      durations = items.map(function (a) { return a.segments && a.segments.length ? a.segments[a.segments.length - 1][2] / 1000 : NaN; });
+      durations = items.map(function (a) {
+        var sp = T.recitationSpan(a);
+        if (sp.ranged) return sp.length;
+        return a.segments && a.segments.length ? a.segments[a.segments.length - 1][2] / 1000 : NaN;
+      });
       line = T.recitationTimeline(durations);
       items.forEach(function (a, k) {
+        if (T.recitationSpan(a).ranged) return;   /* known already; the file is the whole surah */
         var probe = new Audio(); probe.preload = 'metadata';
         probe.addEventListener('loadedmetadata', function () {
           if (mine !== token || !isFinite(probe.duration)) return;
@@ -257,7 +296,7 @@
       $('[data-prev]').addEventListener('click', function () {
         var i = queue.index;
         if (i < 0) return play(0, 0);
-        play(audio.currentTime > 2 || i === 0 ? i : i - 1, 0); /* like a music player: restart, then go back */
+        play(within() > 2 || i === 0 ? i : i - 1, 0); /* like a music player: restart, then go back */
       });
       $('[data-next]').addEventListener('click', function () {
         var i = queue.index + 1;
@@ -269,7 +308,7 @@
         dragging = false;
         /* the same ayah: move within it; another ayah: go there and play */
         var at = line.locate(Number(seek.value));
-        if (at.index === queue.index) { try { audio.currentTime = at.time; } catch (e) {} paint(false); progress(); }
+        if (at.index === queue.index) { try { audio.currentTime = span().from + at.time; } catch (e) {} paint(false); progress(); }
         else play(at.index, at.time);
       });
       var vol = $('[data-volume]');
@@ -328,7 +367,9 @@
           btn.addEventListener('click', function () { play(at, 0); });
           m.replaceWith(btn);
         });
-        ui(r.fallback ? 'That reciter isn’t available right now, so ' + r.reciter + ' is playing.' : null);
+        var timed = r.ayahs.some(function (x) { return x.segments && x.segments.length; });
+        ui(r.fallback ? 'That reciter isn’t available right now, so ' + r.reciter + ' is playing.'
+          : timed ? null : 'This recitation has no word timings, so the words won’t light up.');
       }).catch(function () { /* no audio for this passage: the ayat still read fine */ });
     }
 
