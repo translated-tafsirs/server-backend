@@ -47,3 +47,20 @@ class PageTests(TestCase):
                 self.assertTrue(finders.find(f"frontend/{css}.css"), css)
             for js in core_js + meta["js"]:
                 self.assertTrue(finders.find(f"frontend/{js}.js"), js)
+
+    def test_favicon_on_every_page(self):
+        response = self.client.get("/")
+        for path in ("icons/favicon.ico", "icons/favicon.svg", "icons/apple-touch-icon.png"):
+            with self.subTest(icon=path):
+                self.assertContains(response, f"/static/frontend/{path}")
+                self.assertTrue(finders.find(f"frontend/{path}"), path)
+
+    def test_favicon_ico_redirects_to_the_icon(self):
+        response = self.client.get("/favicon.ico")
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response["Location"], "/static/frontend/icons/favicon.ico")
+
+    def test_sign_in_button_shows_the_quran_id_logo(self):
+        response = self.client.get("/sign-in.html")
+        self.assertContains(response, 'src="/static/frontend/icons/quran-id.svg" alt="Quran ID"')
+        self.assertTrue(finders.find("frontend/icons/quran-id.svg"))
