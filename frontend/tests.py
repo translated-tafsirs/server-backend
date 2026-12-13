@@ -112,3 +112,21 @@ class RecitationScriptTests(TestCase):
         script = Path(__file__).parent / "test_recitation.js"
         result = subprocess.run([node, "--test", str(script)], capture_output=True, text=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+class AppIconTests(TestCase):
+    """The square app icon given to Quran Foundation (Connected Apps listing) by URL: it must
+    stay at /static/frontend/icons/app-icon-1024.png, square and at least 512 x 512."""
+
+    def test_icons_are_square_and_large_enough(self):
+        import struct
+
+        for name, size in (("app-icon-1024.png", 1024), ("app-icon-512.png", 512)):
+            with self.subTest(name=name):
+                path = finders.find(f"frontend/icons/{name}")
+                self.assertIsNotNone(path, f"{name} is missing")
+                with open(path, "rb") as f:
+                    head = f.read(24)
+                self.assertEqual(head[:8], b"\x89PNG\r\n\x1a\n")
+                self.assertEqual(struct.unpack(">II", head[16:24]), (size, size))
+        self.assertIsNotNone(finders.find("frontend/icons/app-icon.svg"))
