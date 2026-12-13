@@ -151,3 +151,11 @@ class ReaderSuggestionTests(TestCase):
 
     def test_my_suggestions_needs_sign_in(self):
         self.assertEqual(self.client.get("/api/v1/reviews/my-suggestions").status_code, 401)
+
+    def test_maintainer_can_do_reviewer_actions(self):
+        # recommend, dispute and propose a fix, as a reviewer would
+        self.assertEqual(self.suggest(self.maintainer, kind="recommendation", text=None).status_code, 201)
+        self.assertEqual(self.suggest(self.maintainer, text=None).status_code, 201)
+        self.assertEqual(self.suggest(self.maintainer, text="Maintainer wording.").status_code, 201)
+        self.client.force_login(self.maintainer)
+        self.assertEqual(self.client.get("/api/v1/reviews/pending").status_code, 200)
