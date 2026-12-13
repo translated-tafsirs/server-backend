@@ -82,3 +82,10 @@ class PageTests(TestCase):
 
     def test_pages_do_not_set_a_base(self):
         self.assertNotContains(self.client.get("/surahs.html"), "<base ")
+
+    def test_footer_links_my_suggestions(self):
+        for name in ("index", "surahs", "read"):
+            with self.subTest(page=name):
+                url = "/" if name == "index" else f"/{name}.html"
+                footer = self.client.get(url).content.decode().split('<footer', 1)[1]
+                self.assertIn('<a href="my-suggestions.html">My suggestions</a>', footer)
