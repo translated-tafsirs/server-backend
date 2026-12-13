@@ -42,7 +42,7 @@
     $('[data-status]').textContent = t.latest_status === 'rejected' ? 'Version ' + t.version + ', sent back by a maintainer'
       : t.latest_status === 'pending' && t.version > 1 ? 'Version ' + t.version + ', a fix waiting for review'
       : t.verified ? 'Reviewed translation' : 'AI translation, not yet reviewed';
-    curEl.dataset.text = t.text; curEl.textContent = t.text; curEl.dir = L.direction; curEl.lang = t.language;
+    curEl.dataset.text = t.text; curEl.innerHTML = T.markdown(t.text, 'cur'); curEl.dir = L.direction; curEl.lang = t.language;
     ar.textContent = t.source_arabic;
     ta.value = t.text; ta.dir = L.direction; ta.lang = t.language;
     $('[data-send-note]').textContent = isReviewerFor(t.language)

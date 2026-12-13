@@ -28,6 +28,36 @@
     return T.api.post('/accounts/logout').catch(function () {}).then(function () { location.href = 'signed-out.html'; });
   };
 
+  /* Language: one choice for the whole site, picked in the header on every
+     page. T.setLang() remembers it and tells the page ("tt:lang" event); the
+     reader reloads its passage, the surah pages reload. */
+  T.setLang = function (code) {
+    if (!code) return;
+    T.pref.set('lang', code);
+    if (T.param('lang')) {
+      var u = new URL(location.href); u.searchParams.delete('lang');
+      history.replaceState(null, '', u.pathname + u.search + u.hash);
+    }
+    document.querySelectorAll('[data-lang-pick]').forEach(function (sel) { sel.value = code; });
+    document.dispatchEvent(new CustomEvent('tt:lang', { detail: { code: code } }));
+  };
+  var picks = document.querySelectorAll('[data-lang-pick]');
+  if (picks.length) {
+    T.api.languages().then(function (ls) {
+      if (!ls.length) return;
+      var cur = T.pref.get('lang', 'en');
+      if (!ls.some(function (l) { return l.code === cur; })) cur = ls[0].code;
+      picks.forEach(function (sel) {
+        sel.innerHTML = ls.map(function (l) {
+          var label = l.native_name && l.native_name !== l.name ? l.native_name + ' · ' + l.name : l.name;
+          return '<option value="' + T.esc(l.code) + '" lang="' + T.esc(l.code) + '">' + T.esc(label) + '</option>';
+        }).join('');
+        sel.value = cur;
+        sel.addEventListener('change', function () { T.setLang(sel.value); });
+      });
+    }).catch(function () { picks.forEach(function (sel) { sel.closest('.lang-pick').hidden = true; }); });
+  }
+
   /* Sign-in links go to sign-in.html with a way back to this page. */
   var here = location.pathname + location.search;
   if (!/sign-in|signed-out|session-expired/.test(location.pathname)) {

@@ -11,6 +11,13 @@
 .nav-link:hover::after { background: var(--ink-700); }
 .nav-link[aria-current="page"] { font-weight: 500; color: var(--text-strong); }
 .nav-link[aria-current="page"]::after { background: var(--line-ornament); }
+.header-end { display: flex; align-items: center; gap: 12px; }
+.lang-pick { position: relative; display: flex; align-items: center; height: 40px; border: 1px solid var(--border-input); border-radius: var(--radius-full); background: var(--bg-raised); color: var(--text-primary); transition: border-color .16s ease-out, background .16s ease-out; }
+.lang-pick:hover { border-color: var(--border-hover); background: var(--action-secondary-hover-bg); }
+.lang-pick:focus-within { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.lang-pick .icon { position: absolute; left: 12px; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; pointer-events: none; }
+.lang-pick select { appearance: none; -webkit-appearance: none; height: 100%; max-width: 190px; padding: 0 32px 0 38px; border: 0; border-radius: inherit; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; font: 500 14px/22px var(--font-ui); color: inherit; text-overflow: ellipsis; cursor: pointer; }
+.lang-pick select:focus { outline: none; }
 .account-button { display: flex; align-items: center; gap: 8px; height: 40px; padding: 8px 14px 8px 10px;
   background: var(--bg-raised); border: 1px solid var(--border-input); border-radius: var(--radius-full);
   font: 500 14px/22px var(--font-ui); transition: background .16s ease-out, border-color .16s ease-out; }
@@ -76,6 +83,8 @@
 
 @media (max-width: 820px) {
   .site-nav, .site-header .account-button { display: none; }
+  .header-end { gap: 8px; }
+  .lang-pick select { max-width: 132px; padding-right: 28px; }
   .menu-button { display: inline-block; }
   .site-header__inner { padding: 14px var(--page-pad); height: 72px; }
   .footer-columns { flex-direction: column; gap: 32px; }
@@ -94,3 +103,29 @@
 .back .icon, .pager .icon { width: 16px; height: 16px; }
 
 [hidden] { display: none !important; }
+
+/* ---------- Formatted tafsir text (markdown, see TT.markdown) ---------- */
+.prose > * + * { margin-top: .85em; }
+.prose h3, .prose h4, .prose h5, .prose h6 { font-family: var(--font-display); font-weight: 600; color: var(--text-strong); line-height: 1.35; }
+.prose h3 { font-size: 1.2em; margin-top: 1.4em; } .prose h4 { font-size: 1.08em; margin-top: 1.2em; } .prose h5, .prose h6 { font-size: 1em; margin-top: 1em; }
+.prose > :first-child { margin-top: 0; }
+.prose ul, .prose ol { padding-inline-start: 1.4em; }
+.prose ul { list-style: disc; } .prose ol { list-style: decimal; }
+.prose li + li { margin-top: .35em; }
+.prose blockquote { padding-inline-start: 1em; border-inline-start: 3px solid var(--line-ornament); color: var(--text-muted); }
+.prose strong { font-weight: 600; color: var(--text-strong); }
+.prose em { font-style: italic; }
+.prose .fn-ref { font: 600 .68em/1 var(--font-ui); vertical-align: super; margin-inline-start: 1px; }
+.prose .fn-ref a { padding: 0 2px; color: var(--action-primary); text-decoration: none; border-radius: 3px; }
+.prose .fn-ref a:hover, .prose .fn-ref a:focus-visible { background: var(--bg-muted); text-decoration: underline; }
+.prose .footnotes { margin-top: 1.6em; padding-top: 1em; padding-inline-start: 1.6em; border-top: 1px solid var(--border-default); font: 400 14px/22px var(--font-ui); color: var(--text-muted); }
+.prose .footnotes li:target { background: var(--bg-muted); border-radius: 4px; }
+.prose .fn-back { color: var(--action-primary); text-decoration: none; }
+
+/* Phones: the language menu shrinks to a globe button; tapping it opens the same list */
+.lang-pick select option { color: var(--text-primary); background: var(--bg-raised); }
+@media (max-width: 520px) {
+  .lang-pick { width: 44px; justify-content: center; }
+  .lang-pick .icon { left: 50%; transform: translateX(-50%); }
+  .lang-pick select { width: 44px; padding: 0; color: transparent; background-image: none; }
+}

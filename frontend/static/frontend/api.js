@@ -63,6 +63,62 @@ window.TT = window.TT || {};
     });
   };
 
+  /* Tafsir text is markdown. TT.markdown(text, id) returns safe HTML:
+     - every line is its own paragraph: the importer keeps one line break between
+       paragraphs (it drops blank lines), so a single break must start a new one
+     - "# " to "###### " headings, "- " or "* " bullets, "1. " numbered lists, "> " quotes
+     - **bold**, *italic*
+     - [[note text]] becomes a numbered footnote, listed under the text and linked both ways
+     Everything is escaped first, so the text can never add its own HTML.
+     id makes the footnote anchors unique when a page shows several texts. */
+  TT.markdown = function (text, id) {
+    var notes = [], pre = 'fn-' + (id || 'x') + '-';
+    var src = String(text == null ? '' : text).replace(/\u0000/g, '').replace(/\r\n?/g, '\n')
+      .replace(/\[\[([\s\S]+?)\]\]/g, function (_, note) { notes.push(note.trim()); return '\u0000' + notes.length + '\u0000'; });
+
+    function inline(s) {
+      return TT.esc(s)
+        .replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<strong>$1</strong>')
+        .replace(/(^|[^*\w])\*(?=\S)([^*\n]*?\S)\*(?![*\w])/g, '$1<em>$2</em>')
+        .replace(/\u0000(\d+)\u0000/g, function (_, n) {
+          return '<sup class="fn-ref"><a href="#' + pre + n + '" id="' + pre + 'ref-' + n + '" aria-label="Note ' + n + '">' + n + '</a></sup>';
+        });
+    }
+
+    var html = '', para = [], list = null;
+    function flushPara() { if (para.length) { html += '<p>' + para.map(inline).join('<br>') + '</p>'; para = []; } }
+    function flushList() { if (list) { html += '<' + list.tag + '>' + list.items.map(function (x) { return '<li>' + inline(x) + '</li>'; }).join('') + '</' + list.tag + '>'; list = null; } }
+    function flush() { flushPara(); flushList(); }
+
+    src.split('\n').forEach(function (line) {
+      var m;
+      if (!line.trim()) { flush(); return; }
+      if ((m = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/))) {
+        flush(); var lvl = Math.min(m[1].length + 2, 6);
+        html += '<h' + lvl + '>' + inline(m[2]) + '</h' + lvl + '>'; return;
+      }
+      if ((m = line.match(/^\s{0,3}[-*•]\s+(.+)$/)) || (m = line.match(/^\s{0,3}\d{1,3}[.)]\s+(.+)$/))) {
+        var tag = /^\s{0,3}[-*•]/.test(line) ? 'ul' : 'ol';
+        flushPara(); if (list && list.tag !== tag) flushList();
+        if (!list) list = { tag: tag, items: [] };
+        list.items.push(m[1]); return;
+      }
+      if ((m = line.match(/^\s{0,3}>\s?(.*)$/))) { flush(); html += '<blockquote><p>' + inline(m[1]) + '</p></blockquote>'; return; }
+      if (list && /^\s{2,}\S/.test(line)) { list.items[list.items.length - 1] += '\n' + line.trim(); return; }
+      flush(); para.push(line.trim()); flushPara();
+    });
+    flush();
+
+    if (notes.length) {
+      html += '<ol class="footnotes" aria-label="Notes">' + notes.map(function (note, i) {
+        var n = i + 1;
+        return '<li id="' + pre + n + '">' + inline(note).replace(/\n/g, '<br>') +
+          ' <a class="fn-back" href="#' + pre + 'ref-' + n + '" aria-label="Back to the text">↩</a></li>';
+      }).join('') + '</ol>';
+    }
+    return html;
+  };
+
   TT.param = function (name) { return new URLSearchParams(location.search).get(name); };
 
   /* Pages that need a signed-in user: send them to sign in, then back here. */
@@ -102,7 +158,9 @@ window.TT = window.TT || {};
 
   /* Word diff (longest common subsequence) as HTML: .add, .rem and .chg spans. */
   TT.wordDiff = function (oldText, newText) {
-    function words(x) { return String(x || '').trim().split(/\s+/).filter(Boolean); }
+    /* words, plus line breaks as their own tokens so paragraphs survive */
+    function words(x) { return String(x || '').replace(/\r\n?/g, '\n').trim().split(/([ \t]*\n[\s]*)|[ \t]+/).filter(Boolean).map(function (w) { return /\n/.test(w) ? (/\n[\s]*\n/.test(w) ? '\n\n' : '\n') : w; }); }
+    function tok(w) { return w === '\n\n' ? '<br><br>' : w === '\n' ? '<br>' : TT.esc(w); }
     var a = words(oldText), b = words(newText), m = a.length, n = b.length, t = [], i, j;
     for (i = 0; i <= m; i++) t.push(new Array(n + 1).fill(0));
     for (i = m - 1; i >= 0; i--) for (j = n - 1; j >= 0; j--) t[i][j] = a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
@@ -111,11 +169,11 @@ window.TT = window.TT || {};
     while (i < m) ops.push(['-', a[i++]]); while (j < n) ops.push(['+', b[j++]]);
     var html = '', k = 0;
     while (k < ops.length) {
-      if (ops[k][0] === '=') { html += '<span>' + TT.esc(ops[k][1]) + '</span> '; k++; continue; }
+      if (ops[k][0] === '=') { html += /\n/.test(ops[k][1]) ? tok(ops[k][1]) : '<span>' + tok(ops[k][1]) + '</span> '; k++; continue; }
       var dels = [], adds = [];
       while (k < ops.length && ops[k][0] !== '=') { (ops[k][0] === '-' ? dels : adds).push(ops[k][1]); k++; }
-      if (dels.length === 1 && adds.length === 1) html += '<span class="chg">' + TT.esc(adds[0]) + '</span> ';
-      else { if (dels.length) html += '<span class="rem">' + TT.esc(dels.join(' ')) + '</span> '; if (adds.length) html += '<span class="add">' + TT.esc(adds.join(' ')) + '</span> '; }
+      if (dels.length === 1 && adds.length === 1 && !/\n/.test(adds[0] + dels[0])) html += '<span class="chg">' + tok(adds[0]) + '</span> ';
+      else { if (dels.length) html += '<span class="rem">' + dels.map(tok).join(' ') + '</span> '; if (adds.length) html += '<span class="add">' + adds.map(tok).join(' ') + '</span> '; }
     }
     return html;
   };

@@ -79,14 +79,13 @@ def list_surah_passages(request, slug: str, surah_number: int):
     response=dict[int, int],
 )
 def passage_counts(request, slug: str):
-    """For each surah, how many passages of this source have commentary.
-    Blank passages are not counted; a surah with none is left out."""
+    """For each surah, how many passages of this source cover it, blank ones
+    (the author wrote nothing) included. A surah with none is left out."""
 
     source = get_object_or_404(TafsirSource, slug=slug)
     rows = (
         TafsirEntryAyah.objects
         .filter(entry__source=source)
-        .exclude(entry__source_arabic="")
         .values("ayah__surah_id")
         .annotate(n=Count("entry", distinct=True))
         .values_list("ayah__surah_id", "n")
