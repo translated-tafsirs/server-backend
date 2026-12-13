@@ -10,6 +10,9 @@
     ja: { name: 'Japanese', ayah: '万有の主，アッラーにこそ凡ての称讃あれ，', credit: 'Ryoichi Mita' }
   };
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* How long each language stays in the demo: "Translating" (2.4 s), "Draft ready" fading in
+     (0.7 s), then half a second. The checking steps below stay just as long. */
+  var DEMO_STEP_MS = 2400 + 700 + 500;
 
   /* Calls next() every `ms` (a number, or a function giving the next wait) while `root` is on screen. Waits while the pointer is over it,
      while it has keyboard focus, or while the browser tab is hidden. hold() is for a
@@ -71,7 +74,7 @@
     window.addEventListener('resize', function () { if (innerWidth !== ayahWidth) { ayahWidth = innerWidth; measureAyah(); } });
     /* Each language shows "Translating" (2.4 s), then "Draft ready" fades in (0.7 s) and
        stays half a second before the next language. */
-    var demoLoop = loop(demo, 2400 + 700 + 500, function () {
+    var demoLoop = loop(demo, DEMO_STEP_MS, function () {
       var tabs = tablist.querySelectorAll('[role=tab]'), sel = tablist.querySelector('[aria-selected=true]');
       var i = Array.prototype.indexOf.call(tabs, sel);
       if (tabs.length) show(tabs[(i + 1) % tabs.length].dataset.lang);
@@ -186,7 +189,8 @@
   };
   var lastWidth = 0;
   window.addEventListener('resize', function () { if (innerWidth !== lastWidth) { lastWidth = innerWidth; keepHeight(); } });
-  var stepGap = function () { return (+(visuals[current] && visuals[current].dataset.anim) || 0) + 500; };
+  /* as long as a language in the demo above, and never before the step's animation has ended */
+  var stepGap = function () { return Math.max(DEMO_STEP_MS, (+(visuals[current] && visuals[current].dataset.anim) || 0) + 500); };
   var stepLoop = loop(document.querySelector('.steps-card'), stepGap, function () { select((current + 1) % steps.length); });
   steps.forEach(function (s, i) {
     s.addEventListener('click', function () { select(i); stepLoop.hold(); });
