@@ -44,9 +44,6 @@
       var rows = c.verses.map(function (v) {
         return '<div class="ayah-row" data-key="' + esc(v.verse_key) + '"><span class="medallion">' + esc(v.verse_key) + '</span><div class="ayah-row__text">' +
           '<p class="ayah-row__arabic" lang="ar" dir="rtl">' + esc(v.text_uthmani) + '</p>' +
-        return '<div class="ayah-row"><span class="medallion">' + esc(v.verse_key) + '</span><div class="ayah-row__text">' +
-          '<p class="ayah-row__arabic" lang="ar" dir="rtl">' + recitation.words(v, v.text_uthmani) + '</p>' +
-          recitation.markup(v) +
           (v.translation ? '<p class="ayah-row__tr" lang="' + esc(c.language) + '" dir="' + esc(c.direction) + '">' + esc(v.translation) + '</p>' : '') +
           '</div></div>';
       }).join('');
@@ -63,8 +60,6 @@
           return '<div class="ayah-row" data-key="' + esc(v.verse_key) + '"><span class="medallion">' + esc(v.verse_key) + '</span><div class="ayah-row__text"><p class="ayah-row__arabic" lang="ar" dir="rtl">' + esc(v.arabic_text) + '</p></div></div>';
         }).join('') + '<p class="ayah-credit">' + (arabicOnly ? '' : 'The ayah translation is unavailable right now. ') + 'Arabic text: Quranic Universal Library (QUL).</p>';
         recitation.attach(s, keys);
-          return '<div class="ayah-row"><span class="medallion">' + esc(v.verse_key) + '</span><div class="ayah-row__text"><p class="ayah-row__arabic" lang="ar" dir="rtl">' + recitation.words(v, v.arabic_text) + '</p>' + recitation.markup(v) + '</div></div>';
-        }).join('') + '<p class="ayah-credit">' + (arabicOnly ? '' : 'The ayah translation is unavailable right now. ') + 'Arabic text: Quranic Universal Library (QUL).</p>' + recitation.credit(verses);
       }).catch(function () { recitation.stop(); ayahBox.innerHTML = failBox('The ayahs didn’t load', 'Please try again in a moment.'); });
     }).then(function () { ayahBox.removeAttribute('aria-busy'); });
   }

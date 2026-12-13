@@ -49,8 +49,9 @@ def get_ayah(request, surah_number: int, ayah_number: int):
 )
 def surah_recitation(request, number: int, from_ayah: int = 1, to_ayah: int | None = None):
     """Recorded audio for ayahs from_ayah..to_ayah of a surah, one file per ayah,
-    for the reader's passage player. Streamed by the browser from the provider's
-    CDN (see recitation.py); this server only supplies the addresses."""
+    with QUL's word timings when installed, for the reader's passage player.
+    Streamed by the browser (see recitation.py); this server only supplies the
+    addresses."""
 
     count = recitation.ayah_count(number)
     if count is None:
@@ -58,13 +59,5 @@ def surah_recitation(request, number: int, from_ayah: int = 1, to_ayah: int | No
     to_ayah = count if to_ayah is None else to_ayah
     if not 1 <= from_ayah <= to_ayah <= count:
         raise HttpError(400, f"Ayahs must be within 1 to {count}.")
-    return {
-        "reciter": recitation.RECITER,
-        "provider": recitation.PROVIDER,
-        "provider_url": recitation.PROVIDER_URL,
-        "ayahs": [
-            {"verse_key": f"{number}:{a}", "url": recitation.recitation_url(f"{number}:{a}")}
-            for a in range(from_ayah, to_ayah + 1)
-        ],
-    }
+    return recitation.passage(number, from_ayah, to_ayah)
 
