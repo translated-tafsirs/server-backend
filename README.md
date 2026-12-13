@@ -347,8 +347,8 @@ The website started as the static design from the `translated-tafsirs/ui` reposi
 - **Tafsir text is markdown.** `TT.markdown()` in `api.js` renders it safely: all HTML is escaped first. It is used on the reader and on the review, check and fix pages.
   - Every line is its own paragraph; the importer keeps one line break between paragraphs.
   - It handles `#` headings, `-` and `1.` lists, `>` quotes, `**bold**` and `*italic*`.
-  - `[[note text]]` becomes a numbered footnote, listed under the passage and linked both ways.
-- **The scholar's Arabic** is formatted from QUL's original HTML, which is saved at import and sent as `source_html` with each entry and translation. `TT.arabic()` keeps only safe tags: paragraphs, headings, bold, line breaks, and Quran quotes in the Quran font. Every attribute is dropped. `[[…]]` becomes numbered footnotes. Without HTML it falls back to the stored text.
+  - `[[note text]]` becomes a numbered footnote, listed under the passage and linked both ways. A note that runs over several lines keeps them as its own paragraphs.
+- **The scholar's Arabic** is formatted from QUL's original HTML, which is saved at import and sent as `source_html` with each entry and translation. `TT.arabic()` keeps only safe tags: paragraphs, headings, bold, line breaks, and Quran quotes in the Quran font. Every attribute is dropped. `[[…]]` becomes numbered footnotes, even when a note runs over several paragraphs. Without HTML it falls back to the stored text.
 - **Releases.** Readers only see a passage once a maintainer approves it, or releases its whole translation (one tafsir in one language) on `releases.html`, a tab on the review queue for maintainers. Staff can do the same in the admin under **Reviews › Translation releases** (actions "Release to readers" and "Withdraw from readers"). Releasing doesn't mark anything reviewed: unchecked passages still say "Not reviewed yet". Withdrawing hides all but the approved passages.
 - **Blank passages** (the scholar wrote nothing on those ayahs) are listed on the surah page, and the pager stops on them. The reader shows the ayahs with a note that there is no commentary to translate.
 
