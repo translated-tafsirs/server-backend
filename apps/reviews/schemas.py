@@ -88,6 +88,7 @@ class TranslationDetailSchema(Schema):
     id: UUID
     segment_id: str
     source_arabic: str
+    source_html: str
     language: str
 
     source_name: str
@@ -159,6 +160,7 @@ class PublicTranslationSchema(Schema):
     segment_id: str
     segment_order: int
     source_arabic: str
+    source_html: str
     language: str
 
     text: str

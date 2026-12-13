@@ -50,14 +50,14 @@
   function renderTafsir() {
     var L = lang(), src = state.source;
     $('[data-ar-label]').textContent = 'The scholar’s Arabic · ' + src.name + ' on QUL · shown exactly as published, never changed by AI';
-    $('[data-arabic]').textContent = entry.source_arabic;
+    $('[data-arabic]').innerHTML = T.arabic(entry.source_html, entry.source_arabic, 'ar');
     trust.hidden = true; $('[data-suggest]').hidden = true;
 
     return T.api.get('/translations/by-entry/' + entry.id, { language: L.code, limit: 100 }).then(function (page) {
       var items = page.items;
       if (!items.length) {
         textBox.innerHTML = '<div class="state-note"><h2>Not translated into ' + esc(L.name) + ' yet</h2><p>It is waiting in the queue. Meanwhile, here is the scholar’s Arabic.</p>' +
-          '<p class="tafsir__arabic-text" lang="ar" dir="rtl">' + esc(entry.source_arabic) + '</p><small>The scholar’s Arabic · ' + esc(src.name) + ' on QUL · never changed by AI</small></div>';
+          '<div class="tafsir__arabic-text prose" lang="ar" dir="rtl">' + T.arabic(entry.source_html, entry.source_arabic, 'ar-only') + '</div><small>The scholar’s Arabic · ' + esc(src.name) + ' on QUL · never changed by AI</small></div>';
         return;
       }
       /* the translation is markdown: paragraphs, emphasis, lists and [[footnotes]] */

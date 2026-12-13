@@ -43,7 +43,7 @@
       : t.latest_status === 'pending' && t.version > 1 ? 'Version ' + t.version + ', a fix waiting for review'
       : t.verified ? 'Reviewed translation' : 'AI translation, not yet reviewed';
     curEl.dataset.text = t.text; curEl.innerHTML = T.markdown(t.text, 'cur'); curEl.dir = L.direction; curEl.lang = t.language;
-    ar.textContent = t.source_arabic;
+    ar.innerHTML = T.arabic(t.source_html, t.source_arabic, 'ar');
     ta.value = t.text; ta.dir = L.direction; ta.lang = t.language;
     $('[data-send-note]').textContent = isReviewerFor(t.language)
       ? 'You review ' + L.name + ', so this goes straight to the review queue.'
