@@ -42,3 +42,6 @@ urlpatterns = [
 
     path("", include("frontend.urls")),
 ]
+
+# Unknown addresses: the designed 404 page, or JSON under /api/ (frontend/views.py)
+handler404 = "frontend.views.not_found"

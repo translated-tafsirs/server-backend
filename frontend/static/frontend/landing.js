@@ -113,6 +113,8 @@
     };
     if (window.TT && TT.api) {
       TT.api.readableLanguages().then(function (ls) {
+        /* the demo and the strip show translations, so not the Arabic original */
+        ls = ls.filter(function (l) { return !l.original; });
         if (!ls.length) throw new Error('no languages');
         ls.forEach(function (l) { langs[l.code] = l; });
         tablist.innerHTML = ls.map(function (l) {

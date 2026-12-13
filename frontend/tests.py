@@ -64,3 +64,21 @@ class PageTests(TestCase):
         response = self.client.get("/sign-in.html")
         self.assertContains(response, 'src="/static/frontend/icons/quran-id.svg" alt="Quran ID"')
         self.assertTrue(finders.find("frontend/icons/quran-id.svg"))
+
+    def test_unknown_addresses_get_the_designed_404(self):
+        for path in ("/nope", "/surahs", "/a/b/c/", "/nope.txt"):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 404)
+                self.assertContains(response, "<title>Page not found · Translated Tafsirs</title>", status_code=404)
+                # nested addresses keep the site's relative links working
+                self.assertContains(response, '<base href="/">', status_code=404)
+                self.assertContains(response, 'href="surah.html?n=1"', status_code=404)
+
+    def test_unknown_api_address_is_json_404(self):
+        response = self.client.get("/api/v1/nope")
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json(), {"detail": "Not Found"})
+
+    def test_pages_do_not_set_a_base(self):
+        self.assertNotContains(self.client.get("/surahs.html"), "<base ")

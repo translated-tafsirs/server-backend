@@ -95,3 +95,7 @@
 /* For reviewers: passages readers can't see yet (not released, not approved) */
 .hidden-note { margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; background: var(--bg-muted); border-inline-start: 3px solid var(--status-unreviewed); font: 400 14px/22px var(--font-ui); color: var(--text-primary); }
 .hidden-note strong { font-weight: 600; }
+/* Arabic mode: the scholar's original as the main text */
+.ar-credit { margin-top: 16px; font: 400 13px/20px var(--font-ui); color: var(--text-muted); }
+.switch input:disabled + .switch__track { opacity: .45; }
+.switch:has(input:disabled) { cursor: not-allowed; }

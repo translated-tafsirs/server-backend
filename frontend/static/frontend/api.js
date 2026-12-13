@@ -58,8 +58,9 @@ window.TT = window.TT || {};
     /* Languages a reader can actually read: ones with passages a maintainer released or
        approved (translated_entries > 0), plus the signed-in reviewer's own languages so they
        can preview work readers can't see yet. If none have anything, every language is
-       listed, so the menus are never empty. For menus that pick a reading language; the
-       reviewer sign-up and review pages use languages(). */
+       listed. Arabic (TT.ARABIC: the scholar's original, every tafsir) always comes last.
+       For menus that pick a reading language; the reviewer sign-up and review pages use
+       languages(). */
     readableLanguages: (function () {
       var p;
       return function () {
@@ -69,7 +70,7 @@ window.TT = window.TT || {};
         ]).then(function (r) {
           var mine = ((r[1] && r[1].reviewer_languages) || []).map(function (l) { return l.language; });
           var ok = r[0].filter(function (l) { return l.translated_entries > 0 || mine.indexOf(l.code) > -1; });
-          return ok.length ? ok : r[0];
+          return (ok.length ? ok : r[0]).filter(function (l) { return l.code !== 'ar'; }).concat([TT.ARABIC]);
         }));
       };
     })()
@@ -245,10 +246,24 @@ window.TT = window.TT || {};
   TT.sources = (function () {
     var p; return function () { return p || (p = request('GET', '/tafsir/sources')); };
   })();
-  TT.pickSource = function (sources) {
-    var want = TT.pref.get('source', 'ibn-kathir');
-    return sources.filter(function (s) { return s.slug === want; })[0] || sources[0] || null;
+  /* Arabic as a reading language: the scholar's original text, in every tafsir. */
+  TT.ARABIC = { code: 'ar', name: 'Arabic', native_name: 'العربية', direction: 'rtl', original: true };
+  TT.isArabic = function (code) { return code === 'ar'; };
+  /* Whether a tafsir can be read in a language: the server lists the languages (released
+     or approved passages, plus a reviewer's own languages); Arabic always works. */
+  TT.sourceReadable = function (source, code) {
+    return TT.isArabic(code) || (source.languages || []).indexOf(code) > -1;
   };
+  /* The remembered tafsir, else the first one. With a language code, only tafsirs
+     readable in it count, and null means none is. */
+  TT.pickSource = function (sources, code) {
+    var want = TT.pref.get('source', 'ibn-kathir');
+    var list = code ? sources.filter(function (s) { return TT.sourceReadable(s, code); }) : sources;
+    return list.filter(function (s) { return s.slug === want; })[0] || list[0] || null;
+  };
+  /* The ayah translation language for the Content API: Arabic mode shows no translation,
+     so it asks in English and drops the translation. */
+  TT.ayahLanguage = function (code) { return TT.isArabic(code) ? 'en' : code; };
 
   /* "Ayah 1", "Ayahs 2 to 4" from verse keys like ["1:2","1:3","1:4"]. */
   TT.rangeLabel = function (keys) {

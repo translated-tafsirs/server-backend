@@ -249,10 +249,11 @@ All API paths are under `/api/v1/`. The full schema is at `/api/v1/openapi.json`
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/tafsir/sources` | none | Tafsir catalogue |
+| GET | `/tafsir/sources` | none | Tafsir catalogue. Each source's `languages` are those the person asking can read it in: released or approved passages, plus a reviewer's own languages |
 | GET | `/tafsir/sources/{slug}` | none | One source |
-| GET | `/tafsir/sources/{slug}/surahs/{n}/entries` | none | A surah's passages for one source, in reading order, without text. `blank` marks passages where the author wrote nothing |
+| GET | `/tafsir/sources/{slug}/surahs/{n}/entries?language=` | none | A surah's passages for one source, in reading order, without text. `blank` marks passages where the author wrote nothing. With `language`, `available` says whether each can be read in it |
 | GET | `/tafsir/sources/{slug}/passage-counts` | none | For each surah, the number of passages with commentary in one source |
+| GET | `/tafsir/sources/{slug}/available-counts?language=` | none | For each surah, the number of those passages that can be read in `language` |
 | GET | `/tafsir/ayah/{surah}/{ayah}?source=` | none | Tafsir entry covering an ayah |
 | GET | `/tafsir/entries/{entry_id}` | none | One Tafsir entry |
 
@@ -343,7 +344,10 @@ The website started as the static design from the `translated-tafsirs/ui` reposi
 - `frontend/pages.py` lists each page's title, active nav item and extra CSS and JS. Add a page by adding a body and a line here.
 - `frontend/static/frontend/` holds the CSS, JS and fonts.
 - `api.js` is the API client, which sends the CSRF token on `POST`. `site.js` drives the signed-in header from `/api/v1/accounts/me`.
-- **Language.** The header on every page has a language menu (a globe button on phones). The choice is remembered in the browser, and the reading pages follow it.
+- **Language.** The header on every page has a language menu (a globe button on phones). The choice is remembered in the browser, and the reading pages follow it. It lists languages readers can read, then **Arabic**: the scholar's original as the main text, in every tafsir.
+- **Tafsir menu.** The reader lists only tafsirs that can be read in the chosen language. If none can, the reader and the surah page say "No tafsir is available in … yet" with a "Read in Arabic" button. The surah list and surah page say how many passages can be read in the language, and mark the others "Not available in … yet".
+- **Arabic switch.** On the reader, it shows the scholar's Arabic beside a translation. Its setting is remembered across pages; in Arabic mode it rests.
+- **Not found.** Any unknown address shows the designed 404 page with a 404 status (`frontend.views.not_found`, Django's `handler404`, so only with `DEBUG` off). Unknown `/api/…` addresses get a JSON 404.
 - **Tafsir text is markdown.** `TT.markdown()` in `api.js` renders it safely: all HTML is escaped first. It is used on the reader and on the review, check and fix pages.
   - Every line is its own paragraph; the importer keeps one line break between paragraphs.
   - It handles `#` headings, `-` and `1.` lists, `>` quotes, `**bold**` and `*italic*`.

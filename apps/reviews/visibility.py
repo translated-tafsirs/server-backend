@@ -50,3 +50,26 @@ def sees_hidden(user, language):
     """Reviewers and maintainers of a language see its hidden passages."""
 
     return can_review(user, language)
+
+
+def reviewed_languages(user):
+    """The languages this user reviews (and so sees hidden passages in)."""
+
+    from apps.accounts.models import ReviewerLanguage, ReviewerStatus
+
+    if not user.is_authenticated or not user.is_active:
+        return []
+
+    return list(
+        ReviewerLanguage.objects
+        .filter(profile__user_id=user.pk, profile__status=ReviewerStatus.APPROVED)
+        .values_list("language", flat=True)
+    )
+
+
+def readable_by(user, translations):
+    """Translations this user can read: public ones, plus every one in the
+    languages they review."""
+
+    mine = reviewed_languages(user)
+    return translations.filter(public_q() | Q(language__in=mine))
