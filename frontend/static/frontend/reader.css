@@ -19,6 +19,13 @@ button.medallion:focus-visible { outline: 2px solid var(--border-focus); outline
 .ayah-row.is-reciting .medallion { background: var(--action-primary); border-color: var(--action-primary); color: var(--text-inverse); }
 .ayah-row.is-reciting .ayah-row__arabic { color: var(--text-strong); }
 @media (prefers-reduced-motion: reduce) { button.medallion { transition: none; } }
+.ayah-recitation { display: flex; align-items: center; gap: 8px; }
+.ayah-recitation audio[hidden], .ayah-recitation__error[hidden] { display: none; }
+.ayah-recitation__toggle svg { width: 20px; height: 20px; }
+.ayah-recitation__toggle:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 3px; }
+.ayah-row__arabic [data-recitation-word].is-recited { color: var(--text-accent); }
+.ayah-row__arabic [data-recitation-word].is-reciting { color: var(--text-accent); background: var(--diff-changed-bg); border-radius: 4px; }
+.ayah-recitation__error { font: 400 13px/20px var(--font-ui); color: var(--text-muted); }
 .ayah-credit { font: 400 13px/20px var(--font-ui); color: var(--text-muted); margin-top: 0; }
 
 .tafsir { display: flex; flex-direction: column; gap: 12px; }

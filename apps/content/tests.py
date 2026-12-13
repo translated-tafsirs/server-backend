@@ -196,8 +196,9 @@ class ApiTests(TestCase):
         language = Language.objects.create(code="ZH-hant", name="Chinese (Traditional)")
         self.assertEqual(language.code, "zh-Hant")
 
+    @patch("apps.quran.recitation.qul_index", return_value={})
     @patch("apps.content.services.client.get")
-    def test_chapter_verses_range(self, get):
+    def test_chapter_verses_range(self, get, _index):
         get.side_effect = [RESOURCES, verses_page([1, 2, 3], None)]
 
         r = self.client.get(
@@ -209,6 +210,19 @@ class ApiTests(TestCase):
         self.assertEqual(body["translation"], {"id": 20, "name": "Saheeh International"})
         self.assertEqual([v["verse_key"] for v in body["verses"]], ["1:2", "1:3"])
         self.assertNotIn("audio_url", body["verses"][0])  # audio comes from /quran/.../recitation
+
+    @patch("apps.quran.recitation.qul_index", return_value={"1:1": {
+        "audio_url": "https://example.test/qul.mp3", "audio_segments": [[1, 0, 300]],
+        "audio_source": "qul"}})
+    @patch("apps.content.services.client.get")
+    def test_qul_timings(self, get, _index):
+        get.side_effect = [RESOURCES, verses_page([1], None)]
+        response = self.client.get("/api/v1/content/chapters/1/verses?language=en")
+        self.assertEqual(response.status_code, 200)
+        verse = response.json()["verses"][0]
+        self.assertEqual(verse["audio_url"], "https://example.test/qul.mp3")
+        self.assertEqual(verse["audio_segments"], [[1, 0, 300]])
+        self.assertEqual(verse["audio_source"], "qul")
 
     def test_unknown_language_and_chapter(self):
         self.assertEqual(
@@ -238,8 +252,9 @@ class FirstVerseTests(TestCase):
     def setUp(self):
         cache.clear()
 
+    @patch("apps.quran.recitation.qul_index", return_value={})
     @patch("apps.content.services.client.get")
-    def test_one_call_and_cached(self, get):
+    def test_one_call_and_cached(self, get, _index):
         get.side_effect = [RESOURCES, verses_page([1], 2)]
 
         for _ in range(2):
@@ -249,6 +264,9 @@ class FirstVerseTests(TestCase):
         body = r.json()
         self.assertEqual(body["verses"], [{"verse_key": "1:1", "number": 1, "text_uthmani": "arabic 1",
                                            "translation": "Text 1 x"}])
+                                           "translation": "Text 1 x",
+                                           "audio_url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1.mp3",
+                                           "audio_segments": [], "audio_source": "alquran_cloud"}])
         self.assertEqual(body["translation"]["name"], "Saheeh International")
         self.assertEqual(get.call_count, 2)
         self.assertEqual(get.call_args_list[1].args[1]["per_page"], 1)
