@@ -26,11 +26,16 @@ class PageTests(TestCase):
         response = self.client.get("/surahs.html")
         self.assertIn("csrftoken", response.cookies)
 
-    def test_language_menu_on_every_page(self):
-        for name in PAGES:
+    def test_language_menu_only_on_read_pages(self):
+        # the header's language menu sits on the Read pages (Choose a surah, Surah, Read)
+        for name, meta in PAGES.items():
             with self.subTest(page=name):
                 url = "/" if name == "index" else f"/{name}.html"
-                self.assertContains(self.client.get(url), "data-lang-pick")
+                response = self.client.get(url, follow=True)
+                if meta["nav"] == "read":
+                    self.assertContains(response, "data-lang-pick")
+                else:
+                    self.assertNotContains(response, "data-lang-pick")
 
     def test_active_nav_item(self):
         response = self.client.get("/surahs.html")
