@@ -28,9 +28,10 @@
 .recite__time { font: 500 13px/20px var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .recite__vol { display: inline-flex; align-items: center; gap: 6px; }
 .recite__vol input { width: 96px; accent-color: var(--action-primary); }
-.recite__speed select { height: 36px; padding: 0 10px; border: 1px solid var(--border-input); border-radius: 8px; background: var(--bg-raised); color: var(--text-primary); font: 500 13px var(--font-ui); }
+.recite__speed select, .recite__reciter select { height: 36px; padding: 0 10px; border: 1px solid var(--border-input); border-radius: 8px; background: var(--bg-raised); color: var(--text-primary); font: 500 13px var(--font-ui); }
 .recite__vol, .recite__speed { margin-inline-start: auto; }
 .recite__vol + .recite__speed { margin-inline-start: 0; }
+.recite__reciter select { max-width: 240px; text-overflow: ellipsis; }
 .recite__credit { font: 400 12px/18px var(--font-ui); color: var(--text-muted); margin: 0; }
 button.medallion { background: transparent; padding: 0; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 button.medallion:hover { border-color: var(--action-primary); color: var(--action-primary); }
@@ -43,6 +44,7 @@ button.medallion:focus-visible { outline: 2px solid var(--border-focus); outline
   .recite { padding: 12px; }
   .recite__vol input { width: 72px; }
   .recite__status { flex-basis: 100%; margin: 0; }
+  .recite__reciter { flex-basis: 100%; } .recite__reciter select { max-width: 100%; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { button.medallion { transition: none; } }
 .ayah-credit { font: 400 13px/20px var(--font-ui); color: var(--text-muted); margin-top: 0; }

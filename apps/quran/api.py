@@ -8,7 +8,7 @@ from ninja.errors import HttpError
 
 from . import recitation
 from .models import Surah, Ayah
-from .schemas import SurahSchema, AyahSchema, RecitationSchema
+from .schemas import SurahSchema, AyahSchema, RecitationSchema, ReciterSchema
 
 router = Router(tags=["Quran"])
 
@@ -47,7 +47,8 @@ def get_ayah(request, surah_number: int, ayah_number: int):
     "/surahs/{number}/recitation",
     response=RecitationSchema,
 )
-def surah_recitation(request, number: int, from_ayah: int = 1, to_ayah: int | None = None):
+def surah_recitation(request, number: int, from_ayah: int = 1, to_ayah: int | None = None,
+                     reciter: int | None = None):
     """Recorded audio for ayahs from_ayah..to_ayah of a surah, one file per ayah,
     with QUL's word timings when installed, for the reader's passage player.
     Streamed by the browser (see recitation.py); this server only supplies the
@@ -59,5 +60,18 @@ def surah_recitation(request, number: int, from_ayah: int = 1, to_ayah: int | No
     to_ayah = count if to_ayah is None else to_ayah
     if not 1 <= from_ayah <= to_ayah <= count:
         raise HttpError(400, f"Ayahs must be within 1 to {count}.")
-    return recitation.passage(number, from_ayah, to_ayah)
+    if reciter is not None and reciter not in {r["id"] for r in recitation.reciters()}:
+        raise HttpError(400, "Unknown reciter.")
+    return recitation.passage(number, from_ayah, to_ayah, reciter)
+
+
+@router.get(
+    "/reciters",
+    response=list[ReciterSchema],
+)
+def list_reciters(request):
+    """Reciters for the player's menu: Quran Foundation's recitations, or only the default
+    (Mishary Rashid Alafasy) when Quran Foundation isn't available."""
+
+    return recitation.reciters()
 
