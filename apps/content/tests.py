@@ -208,10 +208,7 @@ class ApiTests(TestCase):
         body = r.json()
         self.assertEqual(body["translation"], {"id": 20, "name": "Saheeh International"})
         self.assertEqual([v["verse_key"] for v in body["verses"]], ["1:2", "1:3"])
-        self.assertEqual([v["audio_url"] for v in body["verses"]], [
-            "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2.mp3",
-            "https://cdn.islamic.network/quran/audio/128/ar.alafasy/3.mp3",
-        ])
+        self.assertNotIn("audio_url", body["verses"][0])  # audio comes from /quran/.../recitation
 
     def test_unknown_language_and_chapter(self):
         self.assertEqual(
@@ -251,8 +248,7 @@ class FirstVerseTests(TestCase):
 
         body = r.json()
         self.assertEqual(body["verses"], [{"verse_key": "1:1", "number": 1, "text_uthmani": "arabic 1",
-                                           "translation": "Text 1 x",
-                                           "audio_url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1.mp3"}])
+                                           "translation": "Text 1 x"}])
         self.assertEqual(body["translation"]["name"], "Saheeh International")
         self.assertEqual(get.call_count, 2)
         self.assertEqual(get.call_args_list[1].args[1]["per_page"], 1)

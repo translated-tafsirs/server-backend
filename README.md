@@ -257,15 +257,15 @@ All API paths are under `/api/v1/`. The full schema is at `/api/v1/openapi.json`
 
 ### Ayah recitation
 
-Both the local Quran ayah endpoints and the Content API verse endpoints include an
-`audio_url` for each valid ayah. The URL points to an individual recorded verse
-by Mishary Rashid Alafasy (128 kbps, Murattal) on the
-[Al Quran Cloud audio CDN](https://alquran.cloud/cdn). The reader uses native
-HTML audio controls with `preload="none"`; only one ayah plays at a time.
-The audio is streamed from the CDN, not synthesized or proxied by Django.
-No new API keys, Python packages or database migrations are needed. An internet
-connection and CDN availability are required; review the provider's terms before
-public deployment. Test the player on `read.html?s=1&a=1` with imported data.
+The reader has one player per passage: **Listen** plays the passage's ayat in order, the ayah being recited is highlighted, and each ayah's number plays from that ayah (`frontend/static/frontend/recitation.js`).
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/quran/surahs/{n}/recitation?from_ayah=&to_ayah=` | none | One recorded file per ayah, in order, with the reciter and provider. Defaults to the whole surah; `400` outside the surah, `404` for no such surah |
+
+The audio is Mishary Rashid Alafasy (128 kbps, Murattal) on the [Al Quran Cloud audio CDN](https://alquran.cloud/cdn), streamed by the browser (not proxied by Django); `apps/quran/recitation.py` maps each ayah to the CDN's 1 to 6236 number and holds the address and credit. Nothing downloads until someone presses play. Verse responses (`/quran/…/ayahs`, `/content/…/verses`) don't carry audio. Review the provider's terms before a public launch.
+
+The player's order logic has node tests (`node --test frontend/test_recitation.js`), which the Django suite also runs when node is installed.
 
 ### Tafsir
 

@@ -42,24 +42,24 @@
     return T.api.get('/content/chapters/' + s + '/verses', { language: T.ayahLanguage(state.lang), from_ayah: first, to_ayah: last }).then(function (c) {
       if (arabicOnly) { c.translation = null; c.verses.forEach(function (v) { v.translation = ''; }); }
       var rows = c.verses.map(function (v) {
-        return '<div class="ayah-row"><span class="medallion">' + esc(v.verse_key) + '</span><div class="ayah-row__text">' +
+        return '<div class="ayah-row" data-key="' + esc(v.verse_key) + '"><span class="medallion">' + esc(v.verse_key) + '</span><div class="ayah-row__text">' +
           '<p class="ayah-row__arabic" lang="ar" dir="rtl">' + esc(v.text_uthmani) + '</p>' +
           (v.translation ? '<p class="ayah-row__tr" lang="' + esc(c.language) + '" dir="' + esc(c.direction) + '">' + esc(v.translation) + '</p>' : '') +
-          recitation.markup(v) + '</div></div>';
+          '</div></div>';
       }).join('');
       var credit = c.translation ? 'Translation: ' + esc(c.translation.name || 'Quran Foundation') + ' · Quran Foundation'
         : arabicOnly ? 'Arabic from Quran Foundation'
         : 'No ayah translation in ' + esc(lang().name) + ' yet · Arabic from Quran Foundation';
-      recitation.stop();
-      ayahBox.innerHTML = rows + '<p class="ayah-credit">' + credit + '</p>' + recitation.credit(c.verses);
+      ayahBox.innerHTML = rows + '<p class="ayah-credit">' + credit + '</p>';
+      recitation.attach(s, keys);
     }).catch(function () {
       /* Content API unavailable: fall back to the Arabic stored on this server. */
       return T.api.get('/quran/surahs/' + s + '/ayahs').then(function (all) {
         var verses = all.filter(function (v) { return keys.indexOf(v.verse_key) > -1; });
-        recitation.stop();
         ayahBox.innerHTML = verses.map(function (v) {
-          return '<div class="ayah-row"><span class="medallion">' + esc(v.verse_key) + '</span><div class="ayah-row__text"><p class="ayah-row__arabic" lang="ar" dir="rtl">' + esc(v.arabic_text) + '</p>' + recitation.markup(v) + '</div></div>';
-        }).join('') + '<p class="ayah-credit">' + (arabicOnly ? '' : 'The ayah translation is unavailable right now. ') + 'Arabic text: Quranic Universal Library (QUL).</p>' + recitation.credit(verses);
+          return '<div class="ayah-row" data-key="' + esc(v.verse_key) + '"><span class="medallion">' + esc(v.verse_key) + '</span><div class="ayah-row__text"><p class="ayah-row__arabic" lang="ar" dir="rtl">' + esc(v.arabic_text) + '</p></div></div>';
+        }).join('') + '<p class="ayah-credit">' + (arabicOnly ? '' : 'The ayah translation is unavailable right now. ') + 'Arabic text: Quranic Universal Library (QUL).</p>';
+        recitation.attach(s, keys);
       }).catch(function () { recitation.stop(); ayahBox.innerHTML = failBox('The ayahs didn’t load', 'Please try again in a moment.'); });
     }).then(function () { ayahBox.removeAttribute('aria-busy'); });
   }

@@ -8,6 +8,9 @@ import json
 from pathlib import Path
 
 RECITATION_BASE = 'https://cdn.islamic.network/quran/audio/128/ar.alafasy'
+RECITER = 'Mishary Rashid Alafasy'
+PROVIDER = 'Al Quran Cloud'
+PROVIDER_URL = 'https://alquran.cloud/cdn'
 
 
 def _load_ranges():
@@ -24,6 +27,12 @@ def _load_ranges():
 
 
 _RANGES = _load_ranges()
+
+
+def ayah_count(surah: int) -> int | None:
+    """How many ayahs a surah has (from the bundled metadata), or None."""
+    entry = _RANGES.get(surah)
+    return entry[1] if entry else None
 
 
 def recitation_url(verse_key: str) -> str | None:

@@ -91,3 +91,19 @@ class PageTests(TestCase):
                 # once, in Help, where "Suggest a fix" (a page that needs a passage) was
                 self.assertEqual(footer.count('<a href="my-suggestions.html">My suggestions</a>'), 1)
                 self.assertNotIn('href="suggest-a-fix.html"', footer)
+
+
+class RecitationScriptTests(TestCase):
+    """Runs the player's node tests (frontend/test_recitation.js) when node is installed."""
+
+    def test_node_tests_pass(self):
+        import shutil
+        import subprocess
+        from pathlib import Path
+
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node is not installed")
+        script = Path(__file__).parent / "test_recitation.js"
+        result = subprocess.run([node, "--test", str(script)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

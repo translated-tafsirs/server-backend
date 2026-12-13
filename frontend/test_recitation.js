@@ -1,56 +1,41 @@
-/* Run with node --test frontend/test_recitation.js (no npm dependencies). */
+/* Run with node --test frontend/test_recitation.js (no npm dependencies).
+   The Django suite runs it too when node is installed (frontend/tests.py). */
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
 
-function fixture() {
-  const listeners = {}, windowListeners = {};
-  function audio() {
-    const error = {hidden: true};
-    return {error, pauses: 0, matches: () => true,
-      pause() { this.pauses++; }, parentElement: {querySelector: () => error}};
-  }
-  const a = audio(), b = audio();
-  const container = {querySelectorAll: () => [a, b],
-    addEventListener: (name, fn, capture) => { assert.equal(capture, true); listeners[name] = fn; }};
-  const window = {TT: {esc: s => String(s).replace(/"/g, '&quot;')},
-    addEventListener: (name, fn) => { windowListeners[name] = fn; }};
+function load() {
+  const window = {TT: {}, addEventListener() {}};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'static/frontend/recitation.js'), 'utf8'), {window});
-  return {a, b, listeners, windowListeners, player: window.TT.recitation(container)};
+  return window.TT;
 }
+const ayahs = ['36:20', '36:21', '36:22'].map((k, i) => ({verse_key: k, url: `https://example.test/${i}.mp3`}));
 
-test('native controls use the supplied verse URL, with no autoplay', () => {
-  const {player} = fixture();
-  const verse = {verse_key: '2:255', audio_url: 'https://example.test/262.mp3'};
-  const html = player.markup(verse);
-  assert.match(html, /controls preload="none"/);
-  assert.match(html, /src="https:\/\/example.test\/262.mp3"/);
-  assert.match(html, /Recitation of ayah 2:255/);
-  assert.doesNotMatch(html, /autoplay/);
-  assert.equal(player.markup({verse_key: '2:255'}), '');
-  assert.match(player.credit([verse]), /Al Quran Cloud/);
-  assert.equal(player.credit([]), '');
+test('plays the passage in order, then stops', () => {
+  const q = load().recitationQueue(ayahs);
+  assert.equal(q.current(), null);
+  assert.equal(q.start(0).verse_key, '36:20');
+  assert.equal(q.status(), '36:20 · 1 of 3');
+  assert.equal(q.next().verse_key, '36:21');
+  assert.equal(q.next().verse_key, '36:22');
+  assert.equal(q.status(), '36:22 · 3 of 3');
+  assert.equal(q.next(), null);          // after the last ayah
+  assert.equal(q.current(), null);
+  assert.equal(q.status(), '');
 });
 
-test('starting a second verse pauses the first, and cleanup pauses all', () => {
-  const {a, b, listeners, player, windowListeners} = fixture();
-  listeners.play({target: b});
-  assert.equal(a.pauses, 1);
-  assert.equal(b.pauses, 0);
-  player.stop();
-  assert.equal(a.pauses, 2);
-  assert.equal(b.pauses, 1);
-  windowListeners.pagehide();
-  assert.equal(a.pauses, 3);
-  assert.equal(b.pauses, 2);
+test('starts from any ayah, and falls back to the first for a bad index', () => {
+  const q = load().recitationQueue(ayahs);
+  assert.equal(q.start(2).verse_key, '36:22');
+  assert.equal(q.start(9).verse_key, '36:20');
+  assert.equal(q.start(-1).verse_key, '36:20');
 });
 
-test('media failure reports an error and playback clears it', () => {
-  const {a, listeners} = fixture();
-  listeners.error({target: a});
-  assert.equal(a.error.hidden, false);
-  listeners.play({target: a});
-  assert.equal(a.error.hidden, true);
+test('reset forgets the position', () => {
+  const q = load().recitationQueue(ayahs);
+  q.start(1); q.reset();
+  assert.equal(q.current(), null);
+  assert.equal(q.index, -1);
 });
