@@ -130,8 +130,12 @@ window.TT = window.TT || {};
     if (notes.length) {
       html += '<ol class="footnotes" aria-label="Notes">' + notes.map(function (note, i) {
         var n = i + 1;
-        return '<li id="' + pre + n + '">' + inline(note).replace(/\n/g, '<br>') +
-          ' <a class="fn-back" href="#' + pre + 'ref-' + n + '" aria-label="Back to the text">↩</a></li>';
+        /* a note's lines are its own paragraphs, like the passage's */
+        var lines = note.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+        var back = ' <a class="fn-back" href="#' + pre + 'ref-' + n + '" aria-label="Back to the text">↩</a>';
+        return '<li id="' + pre + n + '">' + (lines.length > 1
+          ? lines.map(function (x, j) { return '<p>' + inline(x) + (j === lines.length - 1 ? back : '') + '</p>'; }).join('')
+          : inline(note) + back) + '</li>';
       }).join('') + '</ol>';
     }
     return html;
@@ -143,7 +147,8 @@ window.TT = window.TT || {};
        (QUL's qpc-hafs spans) as <span class="quran">. Every attribute is dropped.
      - Unknown tags are unwrapped (their text stays); script, style and other
        embedded content is removed with its content.
-     - [[note text]] becomes a numbered footnote, as in TT.markdown. */
+     - [[note text]] becomes a numbered footnote, as in TT.markdown, even when the
+       note runs over several paragraphs. */
   var AR_KEEP = { P: 'p', H1: 'h3', H2: 'h3', H3: 'h3', H4: 'h4', H5: 'h4', H6: 'h4', BR: 'br', B: 'strong', STRONG: 'strong', BLOCKQUOTE: 'blockquote', UL: 'ul', OL: 'ol', LI: 'li' };
   var AR_DROP = /^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|TEMPLATE|NOSCRIPT|SVG|MATH|IMG|VIDEO|AUDIO|LINK|META|FORM|INPUT|BUTTON|TEXTAREA|SELECT)$/;
   TT.arabic = function (html, text, id) {
@@ -166,16 +171,50 @@ window.TT = window.TT || {};
     var safe = walk(doc.body).trim();
     if (!/<(p|h3|h4|ul|ol|blockquote)>/.test(safe)) safe = safe ? '<p>' + safe + '</p>' : '';
 
-    /* footnotes: only within one block, so the markup stays balanced */
+    /* Footnotes. A [[note]] can run over several paragraphs, so the safe HTML is read
+       piece by piece (our own tags, [[, ]] and text). Inside a note, text goes to the note
+       and every tag stays in the main text, so both stay balanced; paragraph breaks inside
+       the note become the note's own paragraphs. A [[ with no ]] after it stays as text. */
     var notes = [], pre = 'fn-' + (id || 'ar') + '-';
-    safe = safe.replace(/\[\[((?:(?!<\/?(?:p|h3|h4|li|ul|ol|blockquote)>)[\s\S])+?)\]\]/g, function (_, note) {
-      notes.push(note.trim()); var n = notes.length;
-      return '<sup class="fn-ref"><a href="#' + pre + n + '" id="' + pre + 'ref-' + n + '" aria-label="حاشية ' + n + '">' + n + '</a></sup>';
+    var toks = safe.split(/(<\/?(?:p|h3|h4|strong|blockquote|ul|ol|li|span)(?: class="quran")?>|<br>|\[\[|\]\])/).filter(Boolean);
+    var lastClose = toks.lastIndexOf(']]');
+    var BLOCK = /^<\/?(?:p|h3|h4|blockquote|ul|ol|li)>$/, OPEN = /^<(strong|span)\b/, CLOSE = /^<\/(strong|span)>$/;
+    var main = [], note = null, skip = { strong: 0, span: 0 };
+    toks.forEach(function (tok, i) {
+      var m;
+      if (!note) {
+        if (tok === '[[' && i < lastClose) {
+          note = { parts: [''], open: [] };
+          var n = notes.length + 1;
+          main.push('<sup class="fn-ref"><a href="#' + pre + n + '" id="' + pre + 'ref-' + n + '" aria-label="حاشية ' + n + '">' + n + '</a></sup>');
+        } else if ((m = tok.match(CLOSE)) && skip[m[1]]) skip[m[1]]--; /* its opener went into a note */
+        else main.push(tok);
+        return;
+      }
+      var cur = note.parts.length - 1;
+      if (tok === ']]') {
+        /* close what the note left open; the matching closers later in the text are dropped */
+        note.open.reverse().forEach(function (t) { note.parts[cur] += '</' + t + '>'; skip[t]++; });
+        notes.push(note.parts.map(function (x) { return x.trim(); }).filter(Boolean));
+        note = null;
+      } else if (BLOCK.test(tok)) {
+        main.push(tok);
+        if (note.parts[cur].trim()) note.parts.push('');
+      } else if ((m = tok.match(OPEN))) { note.open.push(m[1]); note.parts[cur] += tok; }
+      else if ((m = tok.match(CLOSE))) {
+        if (note.open[note.open.length - 1] === m[1]) { note.open.pop(); note.parts[cur] += tok; }
+        else main.push(tok); /* opened before the note */
+      } else note.parts[cur] += tok === '[[' ? '' : tok;
     });
+    safe = main.join('');
+    /* drop blocks the notes emptied */
+    for (var k = 0; k < 3; k++) safe = safe.replace(/<(p|h3|h4|li|blockquote)>\s*<\/\1>/g, '');
     if (notes.length) {
-      safe += '<ol class="footnotes" aria-label="الحواشي">' + notes.map(function (note, i) {
-        var n = i + 1;
-        return '<li id="' + pre + n + '">' + note + ' <a class="fn-back" href="#' + pre + 'ref-' + n + '" aria-label="العودة إلى النص">↩</a></li>';
+      safe += '<ol class="footnotes" aria-label="الحواشي">' + notes.map(function (parts, i) {
+        var n = i + 1, back = ' <a class="fn-back" href="#' + pre + 'ref-' + n + '" aria-label="العودة إلى النص">↩</a>';
+        if (!parts.length) parts = [''];
+        return '<li id="' + pre + n + '">' + (parts.length === 1 ? parts[0] + back
+          : parts.map(function (x, j) { return '<p>' + x + (j === parts.length - 1 ? back : '') + '</p>'; }).join('')) + '</li>';
       }).join('') + '</ol>';
     }
     return safe;

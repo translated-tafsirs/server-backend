@@ -134,3 +134,6 @@
 .prose .quran { font-family: var(--font-arabic-serif); color: var(--text-strong); }
 .prose[dir=rtl] .footnotes { font: 400 15px/28px var(--font-arabic-serif); text-align: right; }
 .prose[dir=rtl] h3, .prose[dir=rtl] h4 { font-family: var(--font-arabic-serif); }
+/* a footnote that runs over several paragraphs */
+.prose .footnotes li p { margin: 0 0 .5em; }
+.prose .footnotes li p:last-child { margin-bottom: 0; }
