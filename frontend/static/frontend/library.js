@@ -62,7 +62,7 @@
       if (seen) seen.disconnect();
       listBox.innerHTML = shown.length ? shown.map(function (s) {
         return '<article class="surah-card" data-n="' + s.number + '"><div class="surah-card__title"><h2 class="surah-card__name">' + s.number + ' · ' + esc(s.name_english) + '</h2>' +
-          '<span class="surah-card__meta" data-meta>' + meta(s) + '</span></div>' +
+          '<span class="surah-card__meta" data-meta>' + esc(meta(s)) + '</span></div>' +
           '<div class="surah-card__preview" data-preview>' + preview(s) + '</div>' +
           '<a class="btn btn--secondary" href="surah.html?n=' + s.number + '" aria-label="Open surah, ' + esc(s.name_english) + '">Open surah</a></article>';
       }).join('') : '<p class="loading-note">No surah matches “' + esc(term) + '”.</p>';
@@ -106,7 +106,8 @@
     Promise.all([T.api.get('/quran/surahs/' + n), T.sources(), T.api.languages().catch(function () { return []; })]).then(function (r) {
       var surah = r[0], source = T.pickSource(r[1], langCode), lname = langName(langCode, r[2]);
       document.title = surah.name_english + ' · Translated Tafsirs';
-      $('[data-over]').textContent = 'Surah ' + surah.number + ' · ' + surah.name_arabic + ' · ' + surah.ayah_count + ' ayahs';
+      /* \u2067…\u2069 isolates the Arabic name, so it can't reorder the numbers around it */
+      $('[data-over]').textContent = 'Surah ' + surah.number + ' · \u2067' + surah.name_arabic + '\u2069 · ' + surah.ayah_count + ' ayahs';
       $('[data-heading]').textContent = surah.name_english;
       if (!r[1].length) { box.innerHTML = '<p class="loading-note">No tafsir has been imported yet.</p>'; return; }
       if (!source) { box.removeAttribute('aria-busy'); $('[data-sub]').textContent = ''; noneReadable(box, lname); return; }

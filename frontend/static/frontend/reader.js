@@ -105,7 +105,7 @@
     var first = Number(keys[0].split(':')[1]), last = Number(keys[keys.length - 1].split(':')[1]);
     var label = T.rangeLabel(keys);
     document.title = label + ' · ' + surah.name_english + ' · Translated Tafsirs';
-    $('[data-over]').textContent = 'Surah ' + surah.number + ' · ' + surah.name_english + ' · ' + surah.name_arabic;
+    $('[data-over]').textContent = 'Surah ' + surah.number + ' · ' + surah.name_english + ' · \u2067' + surah.name_arabic + '\u2069';
     $('[data-heading]').textContent = label;
     $('[data-sub]').textContent = keys.length === 1 ? 'One tafsir passage explains this ayah, so you read it on its own.'
       : 'One tafsir passage explains these ' + keys.length + ' ayahs, so you read them together.';

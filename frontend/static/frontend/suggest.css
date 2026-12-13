@@ -44,3 +44,11 @@
 .status--no i { background: var(--ink-700); }
 .sugg__comment { font-style: italic; }
 .sugg .prose p { color: var(--text-primary); }
+
+/* Suggestion sent: space between its two buttons */
+.sent__card .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+/* Suggest a fix, phones: each step's title on its own line, its extras below */
+@media (max-width: 640px) {
+  .step-box__head { flex-wrap: wrap; row-gap: 6px; }
+  .step-box__head h2 { flex-basis: 100%; flex-wrap: wrap; row-gap: 0; }
+}

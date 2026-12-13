@@ -137,3 +137,12 @@
 /* a footnote that runs over several paragraphs */
 .prose .footnotes li p { margin: 0 0 .5em; }
 .prose .footnotes li p:last-child { margin-bottom: 0; }
+
+/* "Not available", "No commentary", "No tafsir": a heading, a line of text and maybe a
+   button; used by the reader and the surah page. Only its own paragraphs get the
+   small text style, so Arabic shown inside keeps its size. */
+.state-note { display: flex; flex-direction: column; gap: 12px; padding: 8px 0; }
+.state-note > h2 { font: 600 22px/30px var(--font-display); }
+.state-note > p { font: 400 15px/24px var(--font-ui); color: var(--text-muted); }
+.state-note > small { font: 400 13px/20px var(--font-ui); color: var(--text-muted); }
+.state-note > .btn { align-self: flex-start; }

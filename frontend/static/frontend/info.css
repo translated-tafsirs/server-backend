@@ -85,3 +85,13 @@
 .note-box p { font: 400 15px/24px var(--font-ui); color: var(--text-muted); }
 .actions { display: flex; gap: 12px; }
 @media (max-width: 820px) { .role-cards, .rung { flex-direction: column; gap: 16px; } .rung__side { width: auto; } .roles h1, .ladder h1 { font-size: 30px; line-height: 38px; } }
+/* Who sees what, phones: each row becomes a card, one labelled line per role */
+@media (max-width: 640px) {
+  .role-table { min-width: 0; }
+  .role-table thead { display: none; }
+  .role-table tr { display: block; padding: 12px 16px; border-bottom: 1px solid var(--border-default); }
+  .role-table tr:last-child { border-bottom: 0; }
+  .role-table th, .role-table td { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border: 0; background: none; }
+  .role-table tbody th { padding-bottom: 6px; }
+  .role-table td::before { content: attr(data-l); color: var(--text-muted); }
+}

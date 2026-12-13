@@ -83,9 +83,6 @@
 @keyframes sk { to { background-position: -200% 0; } }
 .loading-note { margin: 24px 0; font: 400 14px/22px var(--font-ui); color: var(--text-muted); }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
-.state-note { display: flex; flex-direction: column; gap: 12px; padding: 8px 0; }
-.state-note h2 { font: 600 22px/30px var(--font-display); } .state-note p { font: 400 15px/24px var(--font-ui); color: var(--text-muted); }
-.state-note small { font: 400 13px/20px var(--font-ui); color: var(--text-muted); }
 .history { margin-top: 16px; border-top: 1px solid var(--border-default); padding-top: 12px; }
 .history summary { cursor: pointer; font: 500 14px/22px var(--font-ui); padding: 6px 0; }
 .history summary:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
