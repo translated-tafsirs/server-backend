@@ -73,7 +73,7 @@
 
     if (T.isArabic(L.code)) {
       /* Arabic mode: the scholar's original is the text; nothing to review or fix */
-      textBox.innerHTML = '<div class="tafsir__arabic-text tafsir__text prose" lang="ar" dir="rtl">' + T.arabic(entry.source_html, entry.source_arabic, 'ar-main') + '</div>' +
+      textBox.innerHTML = '<div class="tafsir__arabic-text prose" lang="ar" dir="rtl">' + T.arabic(entry.source_html, entry.source_arabic, 'ar-main') + '</div>' +
         '<p class="ar-credit">The scholar’s Arabic · ' + esc(src.name) + ' on QUL · shown exactly as published, never changed by AI</p>';
       return Promise.resolve();
     }
