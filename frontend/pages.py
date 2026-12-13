@@ -16,6 +16,7 @@ PAGES = {
     'raise-a-change': {'title': 'Raise a change', 'nav': 'review', 'css': ['reviewer', 'review'], 'js': ['review']},
     'releases': {'title': 'Releases', 'nav': 'review', 'css': ['reviewer', 'review'], 'js': ['review']},
     'review-queue': {'title': 'Review queue', 'nav': 'review', 'css': ['reviewer', 'review'], 'js': ['review']},
+    'reviewers': {'title': 'Reviewers', 'nav': 'review', 'css': ['reviewer', 'review'], 'js': ['review']},
     'reviewers-only': {'title': 'Reviewers only', 'nav': 'none', 'css': ['reviewer'], 'js': []},
     'session-expired': {'title': 'Session expired', 'nav': 'none', 'css': ['errors'], 'js': []},
     'sign-in': {'title': 'Sign in', 'nav': 'none', 'css': ['account'], 'js': ['account']},

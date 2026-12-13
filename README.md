@@ -315,6 +315,8 @@ Readers only get passages that are **released** (a maintainer released that tafs
 | GET | `/accounts/me` | session | Current user, `display_name`, role and reviewer languages |
 | GET | `/accounts/csrf` | session | Sets the CSRF cookie for `POST` requests |
 | POST | `/accounts/reviewer/apply` | session | Apply to become a reviewer for given languages |
+| GET | `/accounts/reviewers` | maintainer | Applications and reviewers sharing a language the maintainer maintains, waiting ones first: `status` (`pending`, `approved`, `rejected` = declined, `suspended` = removed), `languages`, `maintainer`, who decided and when, and the `actions` this maintainer may take |
+| POST | `/accounts/reviewers/{id}` | maintainer | `{"action": "approve" \| "decline" \| "remove"}` on one person (see below) |
 | POST | `/accounts/logout` | session | Sign out |
 
 ### Reviews
@@ -362,9 +364,15 @@ A reader's fix goes into the review queue like a reviewer's, as the newest propo
 |---|---|
 | `user` | Signed in. Can read, suggest fixes and apply to become a reviewer |
 | `reviewer` | Approved reviewer for one or more languages. Can see the queue and file reports |
-| `maintainer` | Reviewer with decision rights (`can_decide`) for a language. Can approve, reject, resolve, and release a whole translation to readers |
+| `maintainer` | Reviewer with decision rights (`can_decide`) for a language. Can approve, reject, resolve, release a whole translation to readers, and approve reviewers |
 
 Permissions are enforced per language on the server (`apps/reviews/permissions.py`). The frontend uses the role only to decide what to show.
+
+**Approving reviewers.** Maintainers do this on `reviewers.html`, the Reviewers tab of the review queue (with a count of waiting applications); the rules are in `apps/accounts/approvals.py`:
+- A maintainer sees the applications and reviewers that share a language they maintain.
+- **Approve** approves the whole application, every language asked for. It also brings back someone declined or removed.
+- **Decline** refuses an application; **Remove** takes an approved reviewer's access away straight away. Both ask first, and both can be undone by approving.
+- Nobody can remove themselves or a maintainer. Making or removing maintainers (`can_decide`) stays in the admin under **Accounts › Reviewer profiles**, which also shows who made the last decision on the site.
 
 ---
 
