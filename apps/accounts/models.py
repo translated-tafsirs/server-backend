@@ -81,6 +81,23 @@ class ReviewerProfile(models.Model):
         auto_now=True
     )
 
+    # the last approve, decline or remove, by a maintainer on reviewers.html
+    # (empty for changes made in the admin)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        editable=False,
+    )
+
+    decided_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+    )
+
     def __str__(self):
         return f"{self.user_id}: {self.status}"
 

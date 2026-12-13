@@ -14,13 +14,18 @@ from ninja.security import django_auth
 from django.middleware.csrf import get_token
 from django.http import JsonResponse
 
+from apps.reviews.api_errors import handle_review_errors
 from verification.errors import Conflict, InvalidInput
+
+from .approvals import decide, reviewer_list
 
 from .authentication import display_name
 from .models import ReviewerProfile
 from .schemas import (
     AccountSchema,
+    ManagedReviewerSchema,
     ReviewerApplicationSchema,
+    ReviewerDecisionSchema,
 )
 from .services import apply_for_reviewer
 
@@ -142,6 +147,34 @@ def reviewer_apply(
         ) from exc
 
     return serialize_account(request.user)
+
+
+# maintainers: applications and reviewers in their languages (reviewers.html)
+@router.get(
+    "/reviewers",
+    response=list[ManagedReviewerSchema],
+)
+def list_reviewers(request):
+
+    with handle_review_errors():
+
+        return reviewer_list(request.user)
+
+
+# approve, decline or remove one person (see approvals.py for the rules)
+@router.post(
+    "/reviewers/{profile_id}",
+    response=ManagedReviewerSchema,
+)
+def decide_reviewer(
+    request,
+    profile_id: int,
+    payload: ReviewerDecisionSchema,
+):
+
+    with handle_review_errors():
+
+        return decide(request.user, profile_id, payload.action)
 
 
 @router.post("/logout")

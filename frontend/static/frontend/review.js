@@ -6,13 +6,21 @@
    - verify-passage.html?id=       POST report (recommendation)
    - raise-a-change.html           picks a passage, then suggest-a-fix or dispute
    - releases.html (maintainers)   GET/POST /reviews/releases: show a whole translation to readers
+   - reviewers.html (maintainers)  GET /accounts/reviewers, POST /accounts/reviewers/<id>:
+                                   approve or decline applications, remove reviewers
    Permissions are enforced by the server; the page only hides what you can't do. */
 (function () {
   var T = window.TT, esc = T.esc, $ = function (x) { return document.querySelector(x); };
   var page = location.pathname.split('/').pop();
   var langNames = {};
 
-  function langName(code) { return langNames[code] || code; }
+  var dn = null;
+  try { dn = new Intl.DisplayNames(['en'], { type: 'language' }); } catch (e) {}
+  /* the site's name for a language, else the browser's (applicants may ask for any language) */
+  function langName(code) {
+    if (langNames[code]) return langNames[code];
+    try { return (dn && dn.of(code)) || code; } catch (e) { return code; }
+  }
   function canDecide(acc, code) {
     return (acc.reviewer_languages || []).some(function (l) { return l.language === code && l.can_decide; });
   }
@@ -32,13 +40,104 @@
     r[1].forEach(function (l) { langNames[l.code] = l.name; });
     if (!acc) { location.replace(T.signInUrl()); return; }
     if (!T.isReviewer(acc)) { location.replace('reviewers-only.html'); return; }
-    if (acc.role === 'maintainer') document.querySelectorAll('[data-maint-only]').forEach(function (el) { el.hidden = false; });
+    if (acc.role === 'maintainer') {
+      document.querySelectorAll('[data-maint-only]').forEach(function (el) { el.hidden = false; });
+      /* on a phone the tabs can run past the edge: bring the current one into view */
+      var tabs = $('.qtabs'), cur = tabs && tabs.querySelector('[aria-current=page]');
+      if (cur && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = cur.offsetLeft + cur.offsetWidth - tabs.clientWidth;
+      if (page !== 'reviewers.html') T.api.get('/accounts/reviewers').then(waiting).catch(function () {});
+    }
     if (page === 'review-queue.html' || page === 'ai-review.html') queue(acc);
     else if (page === 'change.html') change(acc);
     else if (page === 'verify-passage.html') verify();
     else if (page === 'raise-a-change.html') raise(acc);
     else if (page === 'releases.html') releases(acc);
+    else if (page === 'reviewers.html') reviewers(acc);
   });
+
+  /* the Reviewers tab shows how many applications are waiting */
+  function waiting(rows) {
+    var n = rows.filter(function (r) { return r.status === 'pending'; }).length;
+    document.querySelectorAll('[data-waiting]').forEach(function (el) {
+      el.hidden = !n; el.textContent = String(n);
+      el.setAttribute('aria-label', n + ' waiting');
+    });
+  }
+
+  /* ---- Reviewers (maintainers) ----
+     Applications and reviewers sharing a language the maintainer maintains. Approve gives
+     every language asked for; decline and remove ask first. The server decides who may do
+     what (each row's `actions`) and checks again. */
+  function reviewers(acc) {
+    if (acc.role !== 'maintainer') { location.replace('review-queue.html'); return; }
+    var dlg = $('#rv-confirm'), pending = null;
+    var mine = (acc.reviewer_languages || []).filter(function (l) { return l.can_decide; }).map(function (l) { return langName(l.language); });
+    $('[data-qlead]').textContent = 'Applications and reviewers in ' + mine.join(', ') + '.';
+    var STATUS = { pending: ['Waiting', 'pill--Open'], approved: ['Reviewer', 'pill--Approved'], rejected: ['Declined', 'pill--Disputed'], suspended: ['Removed', 'pill--Disputed'] };
+    var LABEL = { approve: 'Approve', decline: 'Decline', remove: 'Remove' };
+    function names(r) { return r.languages.map(langName).join(', '); }
+    function line(r) {
+      var bits = [names(r), 'applied ' + T.shortDate(r.applied_at)];
+      if (r.decided_at && r.status !== 'pending') {
+        var what = { approved: 'approved', rejected: 'declined', suspended: 'removed' }[r.status];
+        bits.push(what + (r.decided_by ? ' by ' + r.decided_by : '') + ' on ' + T.shortDate(r.decided_at));
+      }
+      return bits.join(' · ');
+    }
+    function row(r) {
+      var el = document.createElement('div');
+      el.className = 'qcard rel-card';
+      el.innerHTML = '<span><b></b><small></small></span><span class="rel-side"><span class="pill"></span></span>';
+      el.querySelector('b').textContent = r.name + (r.name !== r.username ? ' (' + r.username + ')' : '');
+      el.querySelector('small').textContent = line(r);
+      var pill = el.querySelector('.pill'), st = r.maintainer && r.status === 'approved' ? ['Maintainer', 'pill--Approved'] : STATUS[r.status];
+      pill.textContent = st[0]; pill.className = 'pill ' + st[1];
+      var side = el.querySelector('.rel-side');
+      r.actions.forEach(function (a) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn btn--sm ' + (a === 'approve' ? 'btn--primary' : 'btn--secondary');
+        b.textContent = LABEL[a];
+        b.setAttribute('aria-label', LABEL[a] + ' ' + r.name);
+        b.addEventListener('click', function () { a === 'approve' ? act(r, a) : ask(r, a); });
+        side.appendChild(b);
+      });
+      return el;
+    }
+    function ask(r, a) {
+      pending = [r, a];
+      $('#rvt').textContent = a === 'decline' ? 'Decline ' + r.name + '’s application?' : 'Remove ' + r.name + ' as a reviewer?';
+      $('[data-rv-body]').textContent = a === 'decline'
+        ? 'They won’t be able to review in ' + names(r) + '. You can approve them later from “Declined or removed”.'
+        : 'They will lose reviewer access in ' + names(r) + ' straight away. Their past work stays. You can approve them again later.';
+      $('[data-rv-do]').textContent = LABEL[a];
+      dlg.showModal();
+    }
+    function act(r, a) {
+      return T.api.post('/accounts/reviewers/' + r.id, { action: a }).then(function (n) {
+        T.toast({ approve: n.name + ' can now review in ' + names(n) + '.', decline: 'Application declined.', remove: n.name + ' is no longer a reviewer.' }[a]);
+        load();
+      }).catch(function (e) { if (!T.handleAuthError(e)) { T.toast(e.message); load(); } });
+    }
+    $('[data-rv-close]').addEventListener('click', function () { dlg.close(); });
+    $('[data-rv-do]').addEventListener('click', function () {
+      var p = pending; dlg.close(); pending = null; if (p) act(p[0], p[1]);
+    });
+    var EMPTY = { pending: 'No applications are waiting.', approved: 'No reviewers in your languages yet.', other: 'Nobody has been declined or removed.' };
+    function load() {
+      return T.api.get('/accounts/reviewers').then(function (rows) {
+        waiting(rows);
+        document.querySelectorAll('[data-rv-list]').forEach(function (box) {
+          var kind = box.dataset.rvList, list = rows.filter(function (r) {
+            return kind === 'other' ? r.status === 'rejected' || r.status === 'suspended' : r.status === kind;
+          });
+          box.removeAttribute('aria-busy');
+          box.innerHTML = list.length ? '' : '<p class="empty-q">' + EMPTY[kind] + '</p>';
+          list.forEach(function (r) { box.appendChild(row(r)); });
+        });
+      }).catch(function (e) { document.querySelectorAll('[data-rv-list]').forEach(function (box) { box.removeAttribute('aria-busy'); }); fail($('[data-rv-list=pending]'), e); });
+    }
+    load();
+  }
 
   /* ---- Releases (maintainers) ----
      One row per tafsir and language in the maintainer's languages. Releasing shows every

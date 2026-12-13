@@ -49,7 +49,8 @@ class ReviewerProfileAdmin(admin.ModelAdmin):
         "user",
         "status",
         "created_at",
-        "updated_at",
+        "decided_by",
+        "decided_at",
     )
 
     list_filter = (
@@ -60,10 +61,14 @@ class ReviewerProfileAdmin(admin.ModelAdmin):
         "user__username",
     )
 
+    # decided_by / decided_at: the last approve, decline or remove on the
+    # site's Reviewers tab (not changes made here)
     readonly_fields = (
         "user",
         "created_at",
         "updated_at",
+        "decided_by",
+        "decided_at",
     )
 
     inlines = [
