@@ -18,6 +18,8 @@ from .models import ReviewerReport
 
 from .services import get_verification_service
 
+from .releases import release_list, set_release
+
 from .workflow import (
     submit_report,
     maintainer_decision,
@@ -47,6 +49,8 @@ from .schemas import (
     ReviewerReportSchema,
     ReviewQueuePage,
     ReviewerReportPage,
+    ReleaseSchema,
+    ReleaseInput,
 )
 
 
@@ -369,3 +373,37 @@ def resolve_reviewer_report(
         )
 
         return serialize_report(report)
+
+
+# whole translations (one tafsir in one language) a maintainer can show to readers
+# before every passage is checked; only the maintainer's own languages are listed
+@router.get(
+    "/releases",
+    response=list[ReleaseSchema],
+)
+def list_releases(request):
+
+    with handle_review_errors():
+
+        return release_list(request.user)
+
+
+# release (released: true) or withdraw (released: false) one tafsir in one language
+@router.post(
+    "/releases",
+    response=ReleaseSchema,
+)
+def change_release(
+    request,
+    payload: ReleaseInput,
+):
+
+    with handle_review_errors():
+
+        return set_release(
+            request.user,
+            payload.source,
+            payload.language,
+            payload.released,
+            payload.note,
+        )

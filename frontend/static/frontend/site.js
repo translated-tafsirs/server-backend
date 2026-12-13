@@ -43,7 +43,7 @@
   };
   var picks = document.querySelectorAll('[data-lang-pick]');
   if (picks.length) {
-    T.api.languages().then(function (ls) {
+    T.api.readableLanguages().then(function (ls) {
       if (!ls.length) return;
       var cur = T.pref.get('lang', 'en');
       if (!ls.some(function (l) { return l.code === cur; })) cur = ls[0].code;

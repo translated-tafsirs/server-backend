@@ -54,6 +54,24 @@ window.TT = window.TT || {};
     },
     languages: (function () {
       var p; return function () { return p || (p = request('GET', '/languages')); };
+    })(),
+    /* Languages a reader can actually read: ones with passages a maintainer released or
+       approved (translated_entries > 0), plus the signed-in reviewer's own languages so they
+       can preview work readers can't see yet. If none have anything, every language is
+       listed, so the menus are never empty. For menus that pick a reading language; the
+       reviewer sign-up and review pages use languages(). */
+    readableLanguages: (function () {
+      var p;
+      return function () {
+        return p || (p = Promise.all([
+          TT.api.languages(),
+          TT.api.me().catch(function () { return null; })
+        ]).then(function (r) {
+          var mine = ((r[1] && r[1].reviewer_languages) || []).map(function (l) { return l.language; });
+          var ok = r[0].filter(function (l) { return l.translated_entries > 0 || mine.indexOf(l.code) > -1; });
+          return ok.length ? ok : r[0];
+        }));
+      };
     })()
   };
 

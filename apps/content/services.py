@@ -10,6 +10,7 @@ from django.core.cache import cache
 from django.db.models import Count
 
 from apps.reviews.models import Translation
+from apps.reviews.visibility import visible_to_readers
 
 from . import client
 from .models import Language
@@ -138,10 +139,11 @@ def chapter_verses(chapter: int, translation_id: int | None) -> list[dict]:
 
 
 def active_languages() -> list[dict]:
-    """Active languages with the number of tafsir entries translated."""
+    """Active languages with the number of tafsir entries readers can read
+    in each (released or approved translations only)."""
 
     counts = dict(
-        Translation.objects
+        visible_to_readers(Translation.objects.all())
         .values("language")
         .annotate(n=Count("segment__entry", distinct=True))
         .values_list("language", "n")

@@ -268,10 +268,14 @@ Each language's ayah translation is the Quran Foundation translation ID set on i
 
 ### Public translations
 
+Readers only get passages that are **released** (a maintainer released that tafsir in that language) or **approved** (a maintainer approved the passage). Imported translations start hidden. Reviewers and maintainers signed in for a language also get its hidden passages, marked `"public": false`, so they can preview them. A hidden passage is a `404` to everyone else.
+
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/translations/by-entry/{entry_id}?language=` | none | Published translations of a Tafsir entry, with verification status |
-| GET | `/translations/{translation_id}` | none | One published translation |
+| GET | `/translations/by-entry/{entry_id}?language=` | none | Public translations of a Tafsir entry, with verification status and `public` |
+| GET | `/translations/{translation_id}` | none | One public translation |
+
+`/languages` counts only public passages in `translated_entries`. The site's language menus list languages with at least one, plus the signed-in reviewer's own languages.
 
 ### Accounts
 
@@ -298,6 +302,8 @@ All require a signed-in reviewer or maintainer for the translation's language.
 | POST | `/reviews/translations/{id}/approve` | Approve a revision (maintainer) |
 | POST | `/reviews/translations/{id}/reject` | Reject a revision (maintainer) |
 | POST | `/reviews/translations/{id}/reports/{report_id}/resolve` | Resolve or dismiss a report (maintainer). Resolving just closes the report. A report whose proposed fix is still waiting closes when that fix is merged |
+| GET | `/reviews/releases` | Each tafsir and language in the maintainer's languages: passages, approved, open reports and whether it is released (maintainer) |
+| POST | `/reviews/releases` | `{"source": slug, "language", "released": true\|false, "note"}`: release a whole translation to readers, or withdraw it (maintainer of that language) |
 
 ### Browser routes (outside `/api/v1/`)
 
@@ -322,7 +328,7 @@ All require a signed-in reviewer or maintainer for the translation's language.
 |---|---|
 | `user` | Signed in. Can read and apply to become a reviewer |
 | `reviewer` | Approved reviewer for one or more languages. Can see the queue and file reports |
-| `maintainer` | Reviewer with decision rights (`can_decide`) for a language. Can approve, reject and resolve |
+| `maintainer` | Reviewer with decision rights (`can_decide`) for a language. Can approve, reject, resolve, and release a whole translation to readers |
 
 Permissions are enforced per language on the server (`apps/reviews/permissions.py`). The frontend uses the role only to decide what to show.
 
@@ -343,6 +349,7 @@ The website started as the static design from the `translated-tafsirs/ui` reposi
   - It handles `#` headings, `-` and `1.` lists, `>` quotes, `**bold**` and `*italic*`.
   - `[[note text]]` becomes a numbered footnote, listed under the passage and linked both ways.
 - **The scholar's Arabic** is formatted from QUL's original HTML, which is saved at import and sent as `source_html` with each entry and translation. `TT.arabic()` keeps only safe tags: paragraphs, headings, bold, line breaks, and Quran quotes in the Quran font. Every attribute is dropped. `[[…]]` becomes numbered footnotes. Without HTML it falls back to the stored text.
+- **Releases.** Readers only see a passage once a maintainer approves it, or releases its whole translation (one tafsir in one language) on `releases.html`, a tab on the review queue for maintainers. Staff can do the same in the admin under **Reviews › Translation releases** (actions "Release to readers" and "Withdraw from readers"). Releasing doesn't mark anything reviewed: unchecked passages still say "Not reviewed yet". Withdrawing hides all but the approved passages.
 - **Blank passages** (the scholar wrote nothing on those ayahs) are listed on the surah page, and the pager stops on them. The reader shows the ayahs with a note that there is no commentary to translate.
 
 | Page | Data |

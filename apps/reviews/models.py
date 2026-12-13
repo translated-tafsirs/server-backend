@@ -318,3 +318,58 @@ class ReviewerReport(models.Model):
             f"Report {self.pk}: "
             f"{self.kind} [{self.status}]"
         )
+
+class TranslationRelease(models.Model):
+    """A maintainer's decision to show one tafsir in one language to readers
+    before every passage has been checked.
+
+    Readers see a passage if its tafsir and language are released here, or if
+    a maintainer approved that passage. Releasing does not mark anything as
+    reviewed: unchecked passages still say "Not reviewed yet". With no row, or
+    with ``released`` off, only approved passages are public.
+    """
+
+    source = models.ForeignKey(
+        "tafsir.TafsirSource",
+        on_delete=models.CASCADE,
+        related_name="releases",
+    )
+
+    language = models.CharField(
+        max_length=35
+    )
+
+    released = models.BooleanField(
+        default=False
+    )
+
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="translation_releases",
+    )
+
+    changed_at = models.DateTimeField(
+        default=timezone.now,
+    )
+
+    note = models.TextField(
+        blank=True
+    )
+
+    class Meta:
+
+        ordering = ["source__name", "language"]
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["source", "language"],
+                name="unique_release_source_language",
+            ),
+        ]
+
+    def __str__(self):
+        state = "released" if self.released else "hidden"
+        return f"{self.source.slug} [{self.language}]: {state}"

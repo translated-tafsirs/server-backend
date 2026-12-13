@@ -8,6 +8,7 @@ from django.test import TestCase
 from apps.accounts.models import ReviewerStatus
 from apps.accounts.services import apply_for_reviewer
 from apps.quran.models import Ayah, Surah
+from apps.reviews.models import TranslationRelease
 from apps.reviews.services import get_verification_service
 from apps.tafsir.models import (
     TafsirEntry,
@@ -59,6 +60,8 @@ class SourceHtmlTests(TestCase):
             "translation": "He said “Master” [[a note]].",
         })
         cls.translation_id = registered.id
+        # readers only see released translations
+        TranslationRelease.objects.create(source=cls.source, language="en", released=True)
 
         cls.reviewer = get_user_model().objects.create_user(username="html_reviewer")
         profile = apply_for_reviewer(cls.reviewer, ["en"])

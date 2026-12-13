@@ -5,6 +5,7 @@
                                    POST approve / reject (maintainers), resolve reports
    - verify-passage.html?id=       POST report (recommendation)
    - raise-a-change.html           picks a passage, then suggest-a-fix or dispute
+   - releases.html (maintainers)   GET/POST /reviews/releases: show a whole translation to readers
    Permissions are enforced by the server; the page only hides what you can't do. */
 (function () {
   var T = window.TT, esc = T.esc, $ = function (x) { return document.querySelector(x); };
@@ -31,11 +32,71 @@
     r[1].forEach(function (l) { langNames[l.code] = l.name; });
     if (!acc) { location.replace(T.signInUrl()); return; }
     if (!T.isReviewer(acc)) { location.replace('reviewers-only.html'); return; }
+    if (acc.role === 'maintainer') document.querySelectorAll('[data-maint-only]').forEach(function (el) { el.hidden = false; });
     if (page === 'review-queue.html' || page === 'ai-review.html') queue(acc);
     else if (page === 'change.html') change(acc);
     else if (page === 'verify-passage.html') verify();
     else if (page === 'raise-a-change.html') raise(acc);
+    else if (page === 'releases.html') releases(acc);
   });
+
+  /* ---- Releases (maintainers) ----
+     One row per tafsir and language in the maintainer's languages. Releasing shows every
+     passage to readers (unchecked ones still say "Not reviewed yet"); withdrawing hides
+     all but the passages a maintainer approved. */
+  function releases(acc) {
+    if (acc.role !== 'maintainer') { location.replace('review-queue.html'); return; }
+    var box = $('[data-releases]'), dlg = $('#release'), pending = null;
+    var mine = (acc.reviewer_languages || []).filter(function (l) { return l.can_decide; }).map(function (l) { return langName(l.language); });
+    $('[data-qlead]').textContent = 'Translations in ' + mine.join(', ') + ' you can show to readers.';
+    function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+    function line(r) {
+      var bits = [plural(r.passages, 'passage', 'passages'), r.approved + ' approved by a maintainer'];
+      if (r.open_reports) bits.push(plural(r.open_reports, 'open report', 'open reports'));
+      if (r.changed_at) bits.push((r.released ? 'released' : 'withdrawn') + (r.changed_by ? ' by ' + r.changed_by : '') + ' on ' + T.shortDate(r.changed_at));
+      return bits.join(' · ');
+    }
+    function row(r) {
+      var el = document.createElement('div');
+      el.className = 'qcard rel-card';
+      el.innerHTML = '<span><b></b><small></small></span><span class="rel-side"><span class="pill"></span><button class="btn btn--secondary btn--sm" type="button"></button></span>';
+      el.querySelector('b').textContent = r.source_name + ' · ' + langName(r.language);
+      el.querySelector('small').textContent = line(r);
+      var pill = el.querySelector('.pill');
+      pill.textContent = r.released ? 'Released' : (r.approved ? 'Approved passages only' : 'Hidden');
+      pill.className = 'pill ' + (r.released ? 'pill--Approved' : 'pill--Open');
+      var b = el.querySelector('button');
+      b.textContent = r.released ? 'Withdraw' : 'Release to readers';
+      b.addEventListener('click', function () { ask(r); });
+      return el;
+    }
+    function ask(r) {
+      var name = r.source_name + ' in ' + langName(r.language), unchecked = r.passages - r.approved;
+      pending = r;
+      $('#rt').textContent = r.released ? 'Withdraw ' + name + '?' : 'Release ' + name + ' to readers?';
+      $('[data-rel-body]').textContent = r.released
+        ? 'Readers will only see the ' + plural(r.approved, 'passage', 'passages') + ' a maintainer approved. The rest stays here for reviewers.'
+        : 'Readers will see all ' + plural(r.passages, 'passage', 'passages') + '. ' + (unchecked ? plural(unchecked, 'passage nobody has approved', 'passages nobody has approved') + ' will say “Not reviewed yet”.' : 'Every passage has been approved.') + (r.open_reports ? ' There ' + (r.open_reports === 1 ? 'is 1 open report' : 'are ' + r.open_reports + ' open reports') + ' on them.' : '');
+      $('[data-rel-do]').textContent = r.released ? 'Withdraw' : 'Release';
+      dlg.showModal();
+    }
+    $('[data-rel-close]').addEventListener('click', function () { dlg.close(); });
+    $('[data-rel-do]').addEventListener('click', function () {
+      var r = pending; dlg.close(); if (!r) return;
+      T.api.post('/reviews/releases', { source: r.source, language: r.language, released: !r.released }).then(function (n) {
+        T.toast(n.released ? 'Released. Readers can now read ' + n.source_name + ' in ' + langName(n.language) + '.' : 'Withdrawn. Readers only see approved passages.');
+        load();
+      }).catch(function (e) { if (!T.handleAuthError(e)) T.toast(e.message); });
+    });
+    function load() {
+      return T.api.get('/reviews/releases').then(function (rows) {
+        box.removeAttribute('aria-busy');
+        box.innerHTML = rows.length ? '' : '<p class="empty-q">No translations in your languages yet.</p>';
+        rows.forEach(function (r) { box.appendChild(row(r)); });
+      }).catch(function (e) { fail(box, e); });
+    }
+    load();
+  }
 
   /* ---- Queues ----
      ai-review.html     view=drafts   the AI version, not yet edited by a person

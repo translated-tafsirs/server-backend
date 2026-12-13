@@ -10,6 +10,7 @@ pages, so these pages are read-only. What the admin can do is delete:
 """
 
 from django.contrib import admin
+from django.utils import timezone
 from django.db.models import OuterRef, Subquery
 from django.urls import reverse
 from django.utils.html import format_html, format_html_join
@@ -21,6 +22,7 @@ from .admin_tools import (
 )
 from .deletion import delete_decisions, translation_plan
 from .models import (
+    TranslationRelease,
     Review,
     ReviewerReport,
     Translation,
@@ -305,3 +307,39 @@ class ReviewAdmin(ReadOnlyAdmin):
 
     def delete_queryset(self, request, queryset):
         delete_decisions(queryset.values_list("pk", flat=True))
+
+
+@admin.register(TranslationRelease)
+class TranslationReleaseAdmin(admin.ModelAdmin):
+    """Show one tafsir in one language to readers before every passage is
+    checked, or hide it again. Maintainers can do the same from the website's
+    Releases page. Passages a maintainer approved are public either way."""
+
+    list_display = ("source", "language", "released", "changed_by", "changed_at")
+    list_filter = ("released", "language", "source")
+    search_fields = ("source__name", "source__slug", "language")
+    readonly_fields = ("changed_by", "changed_at")
+    fields = ("source", "language", "released", "note", "changed_by", "changed_at")
+    actions = ("release", "withdraw")
+
+    def save_model(self, request, obj, form, change):
+        obj.changed_by = request.user
+        obj.changed_at = timezone.now()
+        super().save_model(request, obj, form, change)
+
+    def _set(self, request, queryset, released):
+        count = queryset.update(
+            released=released,
+            changed_by=request.user,
+            changed_at=timezone.now(),
+        )
+        verb = "Released" if released else "Withdrew"
+        self.message_user(request, f"{verb} {count} translation(s).")
+
+    @admin.action(description="Release to readers")
+    def release(self, request, queryset):
+        self._set(request, queryset, True)
+
+    @admin.action(description="Withdraw from readers")
+    def withdraw(self, request, queryset):
+        self._set(request, queryset, False)

@@ -63,3 +63,9 @@ dialog.dlg .row { margin-top: 16px; }
 .pill--Sent { color: var(--status-unreviewed); border-color: var(--status-unreviewed); }
 .rv .list { display: flex; flex-direction: column; gap: 12px; }
 .cm .row { margin-top: 10px; }
+/* Releases (maintainers): one card per tafsir and language */
+.rel-intro { margin: 20px 0 4px; max-width: 760px; font: 400 15px/24px var(--font-ui); color: var(--text-muted); }
+.rel-card { cursor: default; }
+.rel-side { flex: none; display: flex; align-items: center; gap: 12px; }
+.btn--sm { height: 36px; padding: 6px 14px; font-size: 14px; }
+@media (max-width: 640px) { .rel-card { flex-direction: column; align-items: flex-start; } }

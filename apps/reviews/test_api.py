@@ -20,6 +20,7 @@ from apps.tafsir.services import (
     register_segments,
 )
 
+from .models import TranslationRelease
 from .services import get_verification_service
 
 
@@ -134,8 +135,15 @@ class ReviewAPITests(TestCase):
             content_type="application/json",
         )
 
+    def release(self):
+        # readers only see released (or approved) passages
+        TranslationRelease.objects.create(
+            source=self.entry.source, language="en", released=True,
+        )
+
     def test_public_translation_available(self):
 
+        self.release()
         response = self.client.get(self.public_url)
 
         self.assertEqual(response.status_code, 200)
@@ -153,6 +161,7 @@ class ReviewAPITests(TestCase):
 
     def test_translations_by_entry(self):
 
+        self.release()
         response = self.client.get(
             f"/api/v1/translations/by-entry/{self.entry.pk}",
             {"language": "en"},
