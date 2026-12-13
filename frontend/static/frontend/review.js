@@ -132,7 +132,7 @@
       var p = pillFor({ latest_status: latest.status, has_open_reports: data.reports.some(function (x) { return x.status === 'open'; }) });
       var pill = $('[data-pill]'); pill.textContent = p[0]; pill.className = 'pill pill--' + p[1];
 
-      $('[data-cur]').textContent = (base || latest).text;
+      $('[data-cur]').innerHTML = T.markdown((base || latest).text, 'cur');
       $('[data-prop]').innerHTML = isFix
         ? T.wordDiff(base.text, latest.text)
           .replace(/<span class="(?:add|chg)">(.*?)<\/span>/g, '<ins>$1</ins>')
@@ -209,7 +209,7 @@
       t = x; var r = t.latest_revision;
       $('[data-meta]').textContent = [t.source_name, t.reference && ((t.surah_name ? t.surah_name + ' ' : '') + t.reference), langName(t.language), 'version ' + r.version, r.status === 'pending' ? 'not yet checked' : r.status === 'rejected' ? 'sent back' : r.status].filter(Boolean).join(' · ');
       $('[data-tr-label]').textContent = 'AI translation (' + langName(t.language) + ')';
-      $('[data-tr]').textContent = r.text; $('[data-ar]').textContent = t.source_arabic;
+      $('[data-tr]').innerHTML = T.markdown(r.text, 'tr'); $('[data-ar]').textContent = t.source_arabic;
       $('[data-fix]').href = 'suggest-a-fix.html?t=' + encodeURIComponent(id) + '&back=' + encodeURIComponent('verify-passage.html?id=' + id);
     }).catch(function (e) { fail(col, e); });
 

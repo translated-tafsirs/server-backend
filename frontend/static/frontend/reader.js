@@ -60,9 +60,9 @@
           '<p class="tafsir__arabic-text" lang="ar" dir="rtl">' + esc(entry.source_arabic) + '</p><small>The scholar’s Arabic · ' + esc(src.name) + ' on QUL · never changed by AI</small></div>';
         return;
       }
-      textBox.innerHTML = items.map(function (t) {
-        return '<p class="tafsir__text" lang="' + esc(t.language) + '" dir="' + esc(L.direction) + '">' + esc(t.text) + '</p>';
-      }).join('');
+      /* the translation is markdown: paragraphs, emphasis, lists and [[footnotes]] */
+      textBox.innerHTML = '<div class="tafsir__text prose" lang="' + esc(items[0].language) + '" dir="' + esc(L.direction) + '">' +
+        T.markdown(items.map(function (t) { return t.text; }).join('\n\n'), 'tafsir') + '</div>';
       var reviewed = items.every(function (t) { return t.verified; });
       trust.classList.toggle('is-unreviewed', !reviewed);
       trust.innerHTML = reviewed
@@ -97,13 +97,13 @@
     surahPassages().then(function (list) { renderPager(first, last, list); }, function () {});
   }
 
-  /* Passages of this surah that have commentary, in reading order (once per tafsir). */
+  /* Passages of this surah, blank ones included, in reading order (once per tafsir). */
   var passageCache = {};
   function surahPassages() {
     var slug = state.source.slug;
     if (!passageCache[slug]) {
       passageCache[slug] = T.api.get('/tafsir/sources/' + encodeURIComponent(slug) + '/surahs/' + s + '/entries').then(function (list) {
-        return list.filter(function (p) { return !p.blank; }).map(function (p) {
+        return list.map(function (p) {
           return p.ayah_keys.filter(function (k) { return Number(k.split(':')[0]) === s; });
         }).filter(function (keys) { return keys.length; });
       });
@@ -112,8 +112,7 @@
     return passageCache[slug];
   }
 
-  /* Previous and next passage. With the passage list, blank passages are skipped;
-     without it, step one ayah. */
+  /* Previous and next passage. Without the passage list yet, step one ayah. */
   function renderPager(first, last, list) {
     function link(keys, small) {
       return { href: 'read.html?s=' + s + '&a=' + keys[0].split(':')[1], small: small, b: T.rangeLabel(keys) };
@@ -143,12 +142,17 @@
     syncLabels();
     return T.api.get('/tafsir/ayah/' + s + '/' + a, { source: state.source.slug }).then(function (entries) {
       entry = entries[0] || null;
-      if (entry && !entry.source_arabic) entry = null; // blank: the author wrote nothing here
       var keys = entry ? entry.ayah_keys.filter(function (k) { return Number(k.split(':')[0]) === s; }) : [s + ':' + a];
       if (!keys.length) keys = [s + ':' + a];
       renderFrame(keys);
       var jobs = [renderAyahs(keys)];
-      if (entry) jobs.push(renderTafsir());
+      if (entry && !entry.source_arabic) {
+        /* the scholar wrote nothing on these ayahs, so there is nothing to translate */
+        trust.hidden = true; $('[data-suggest]').hidden = true; $('[data-arabic]').textContent = '';
+        $('[data-ar-label]').textContent = '';
+        textBox.innerHTML = '<div class="state-note"><h2>No commentary on ' + (keys.length === 1 ? 'this ayah' : 'these ayahs') + '</h2><p>' + esc(state.source.name) +
+          ' wrote nothing on ' + (keys.length === 1 ? 'it' : 'them') + ', so there is nothing to translate. The ayahs are above; read on with the next passage.</p></div>';
+      } else if (entry) jobs.push(renderTafsir());
       else {
         trust.hidden = true; $('[data-suggest]').hidden = true; $('[data-arabic]').textContent = '';
         textBox.innerHTML = '<div class="state-note"><h2>No ' + esc(state.source.name) + ' passage for this ayah</h2><p>Try another tafsir from the menu above.</p></div>';
@@ -203,10 +207,15 @@
 
     setupMenu($('[data-menu=lang]'), langs.map(function (l) {
       return { v: l.code, lang: l.code, label: l.native_name && l.native_name !== l.name ? l.name + ' · ' + l.native_name : l.name };
-    }), function () { return state.lang; }, function (v) { state.lang = v; T.pref.set('lang', v); load(); });
+    }), function () { return state.lang; }, function (v) { T.setLang(v); });
     setupMenu($('[data-menu=tafsir]'), sources.map(function (x) { return { v: x.slug, label: x.name }; }),
       function () { return state.source.slug; },
       function (v) { state.source = sources.filter(function (x) { return x.slug === v; })[0]; T.pref.set('source', v); load(); });
+    /* the header's language menu and this one stay in step */
+    document.addEventListener('tt:lang', function (e) {
+      if (e.detail.code === state.lang || !langs.some(function (l) { return l.code === e.detail.code; })) return;
+      state.lang = e.detail.code; load();
+    });
     return load();
   }).catch(function (e) {
     if (e && e.status === 404) { location.replace('not-found.html'); return; }

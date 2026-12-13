@@ -337,11 +337,17 @@ The website started as the static design from the `translated-tafsirs/ui` reposi
 - `frontend/pages.py` lists each page's title, active nav item and extra CSS and JS. Add a page by adding a body and a line here.
 - `frontend/static/frontend/` holds the CSS, JS and fonts.
 - `api.js` is the API client, which sends the CSRF token on `POST`. `site.js` drives the signed-in header from `/api/v1/accounts/me`.
+- **Language.** The header on every page has a language menu (a globe button on phones). The choice is remembered in the browser, and the reading pages follow it.
+- **Tafsir text is markdown.** `TT.markdown()` in `api.js` renders it safely: all HTML is escaped first. It is used on the reader and on the review, check and fix pages.
+  - Every line is its own paragraph; the importer keeps one line break between paragraphs.
+  - It handles `#` headings, `-` and `1.` lists, `>` quotes, `**bold**` and `*italic*`.
+  - `[[note text]]` becomes a numbered footnote, listed under the passage and linked both ways.
+- **Blank passages** (the scholar wrote nothing on those ayahs) are listed on the surah page, and the pager stops on them. The reader shows the ayahs with a note that there is no commentary to translate.
 
 | Page | Data |
 |---|---|
 | `surahs.html` | All surahs from `/quran/surahs` |
-| `surah.html?n=` | The surah's passages, with the first ayah of each from the Content API |
+| `surah.html?n=` | The surah's passages, blank ones included, with the first ayah of each from the Content API |
 | `read.html?s=&a=` | The passage covering an ayah. Ayahs and translation from the Content API; tafsir, its translation and review status from the database. Language and tafsir menus come from the server |
 | `become-a-reviewer.html` | Languages from `/languages`; applies through `/accounts/reviewer/apply` |
 | `ai-review.html`, `review-queue.html`, `change.html?id=`, `verify-passage.html?id=`, `raise-a-change.html` | The review workflow under `/reviews` |

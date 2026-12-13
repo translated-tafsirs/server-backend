@@ -226,10 +226,9 @@ class SurahPassagesAPITests(TestCase):
     def test_passage_counts(self):
         url = "/api/v1/tafsir/sources/src/passage-counts"
         self.assertEqual(self.client.get(url).json(), {"1": 2})
-        TafsirEntry.objects.filter(group_key="1:1").update(source_arabic="")
-        self.assertEqual(self.client.get(url).json(), {"1": 1})
+        # blank passages are still passages: the reader shows them too
         TafsirEntry.objects.update(source_arabic="")
-        self.assertEqual(self.client.get(url).json(), {})
+        self.assertEqual(self.client.get(url).json(), {"1": 2})
         self.assertEqual(
             self.client.get("/api/v1/tafsir/sources/nope/passage-counts").status_code, 404
         )

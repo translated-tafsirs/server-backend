@@ -92,8 +92,8 @@
         T.api.get('/tafsir/sources/' + encodeURIComponent(source.slug) + '/surahs/' + n + '/entries'),
         T.api.get('/content/chapters/' + n + '/verses', { language: langCode }).catch(function () { return null; })
       ]).then(function (r2) {
-        // Blank passages (the author wrote nothing on those ayahs) are not listed.
-        var passages = r2[0].filter(function (p) { return !p.blank; }), content = r2[1], byKey = {};
+        // Blank passages (the author wrote nothing on those ayahs) are listed too, marked as such.
+        var passages = r2[0], content = r2[1], byKey = {};
         (content ? content.verses : []).forEach(function (v) { byKey[v.verse_key] = v; });
         $('[data-sub]').textContent = source.name + (passages.length === 1 ? ' explains it in one passage. Read the ayahs and the tafsir together.'
           : ' explains it in ' + passages.length + ' passages. Pick one to read the ayahs and the tafsir together.');
@@ -109,7 +109,8 @@
           var preview = v ? '<p class="ayah-arabic" lang="ar" dir="rtl">' + esc(v.text_uthmani) + '</p>' +
             (v.translation ? '<p class="ayah-translation" dir="' + esc(content.direction) + '">' + esc(v.translation) + '</p>' : '') +
             '<p class="source-note">' + credit + '</p>' : '';
-          return '<article class="surah-card passage-card"><div class="surah-card__title"><h2 class="surah-card__name">' + esc(label) + '</h2></div>' + preview +
+          var none = p.blank ? '<p class="passage-card__blank">' + esc(source.name) + ' wrote no commentary on ' + (keys.length === 1 ? 'this ayah' : 'these ayahs') + '.</p>' : '';
+          return '<article class="surah-card passage-card"><div class="surah-card__title"><h2 class="surah-card__name">' + esc(label) + '</h2></div>' + preview + none +
             '<a class="btn btn--secondary" href="read.html?s=' + n + '&amp;a=' + first.split(':')[1] + '" aria-label="Read this passage, ' + esc(label) + '">Read this passage</a></article>';
         }).join('');
       });
@@ -118,4 +119,6 @@
       box.innerHTML = '<div class="err-inline" role="alert"><h2>This surah didn’t load</h2><p>Please try again in a moment.</p><button class="btn btn--secondary" type="button" onclick="location.reload()">Try again</button></div>';
     });
   }
+  /* a new language from the header menu: show these pages in it */
+  document.addEventListener('tt:lang', function () { location.reload(); });
 })();
