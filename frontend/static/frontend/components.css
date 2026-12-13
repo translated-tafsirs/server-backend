@@ -65,7 +65,7 @@
 .surah-card__title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; width: 100%; }
 .surah-card__name { font: 500 17px/22px var(--font-ui); white-space: nowrap; }
 .surah-card__meta { font: 400 14px/18px var(--font-ui); color: var(--text-muted); }
-.ayah-arabic { width: 100%; font: 400 26px/42px var(--font-arabic-serif); direction: rtl; text-align: right; }
+.ayah-arabic { width: 100%; font: 400 26px/46px var(--font-quran); direction: rtl; text-align: right; }
 .ayah-translation { width: 100%; font: 400 17px/30px var(--font-display); }
 .source-note { font: 400 13px/20px var(--font-ui); color: var(--text-muted); }
 
@@ -120,7 +120,7 @@
 .prose .fn-ref a:hover, .prose .fn-ref a:focus-visible { background: var(--bg-muted); text-decoration: underline; }
 .prose .footnotes { margin-top: 1.6em; padding-top: 1em; padding-inline-start: 1.6em; border-top: 1px solid var(--border-default); font: 400 14px/22px var(--font-ui); color: var(--text-muted); }
 .prose .footnotes li:target { background: var(--bg-muted); border-radius: 4px; }
-.prose .fn-back { color: var(--action-primary); text-decoration: none; }
+.prose .fn-back { color: var(--action-primary); text-decoration: none; font-family: var(--font-ui); } /* the UI font has ↑; Amiri does not */
 
 /* Phones: the language menu shrinks to a globe button; tapping it opens the same list */
 .lang-pick select option { color: var(--text-primary); background: var(--bg-raised); }
@@ -131,7 +131,7 @@
 }
 
 /* The scholar's Arabic (TT.arabic): Quran quotes in the Quran font, notes smaller */
-.prose .quran { font-family: var(--font-arabic-serif); color: var(--text-strong); }
+.prose .quran { font-family: var(--font-quran); color: var(--text-strong); }
 .prose[dir=rtl] .footnotes { font: 400 15px/28px var(--font-arabic-serif); text-align: right; }
 .prose[dir=rtl] h3, .prose[dir=rtl] h4 { font-family: var(--font-arabic-serif); }
 /* a footnote that runs over several paragraphs */
