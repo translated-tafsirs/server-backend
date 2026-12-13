@@ -29,11 +29,40 @@ SECRET_KEY = os.environ["SECRET_KEY"]
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv("DEBUG", "False").lower() == "true"
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1"] + [
-    host.strip()
-    for host in os.getenv("ALLOWED_HOSTS", "").split(",")
-    if host.strip()
-]
+def env_list(name):
+    return [
+        item.strip()
+        for item in os.getenv(name, "").split(",")
+        if item.strip()
+    ]
+
+
+# Railway sets RAILWAY_PUBLIC_DOMAIN to the site's address, e.g.
+# "my-app.up.railway.app"; it is allowed and trusted without configuration
+RAILWAY_PUBLIC_DOMAIN = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
+
+ALLOWED_HOSTS = ["localhost", "127.0.0.1"] + env_list("ALLOWED_HOSTS")
+
+# Origins allowed to send POST requests, with their scheme, e.g.
+# "https://translatedtafsirs.org". Needed for any address other than the
+# Railway one.
+CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
+
+if RAILWAY_PUBLIC_DOMAIN:
+    ALLOWED_HOSTS.append(RAILWAY_PUBLIC_DOMAIN)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RAILWAY_PUBLIC_DOMAIN}")
+
+# Behind Railway's proxy, HTTPS ends at the proxy and Django sees plain HTTP.
+# Trust the proxy's X-Forwarded-Proto header so Django knows the request was
+# HTTPS; otherwise the CSRF origin check rejects every POST from the site.
+# Only enable this behind a proxy that always sets the header.
+BEHIND_PROXY = (
+    os.getenv("BEHIND_PROXY", "").lower() == "true"
+    or bool(os.getenv("RAILWAY_ENVIRONMENT"))
+)
+
+if BEHIND_PROXY:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 
 # Application definition

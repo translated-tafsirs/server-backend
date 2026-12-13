@@ -187,7 +187,11 @@ Settings are read from environment variables, loaded from `.env` at the reposito
 | `QF_CONTENT_SCOPE` | no | empty | Empty tries `content`, then the granular scopes `content.quran.read content.translations.read` |
 | `QF_CACHE_SECONDS` | no | `86400` | How long Content API responses and resource lists are cached |
 
-`ALLOWED_HOSTS` is a comma-separated list of extra hosts (for example your Railway domain). `localhost` and `127.0.0.1` are always allowed.
+`ALLOWED_HOSTS` is a comma-separated list of extra hosts. `localhost` and `127.0.0.1` are always allowed.
+
+`CSRF_TRUSTED_ORIGINS` is a comma-separated list of extra origins allowed to send POST requests, with their scheme, for example `https://translatedtafsirs.org`.
+
+`BEHIND_PROXY=true` tells Django to trust the proxy's `X-Forwarded-Proto` header, so it knows a request arrived over HTTPS. Set it only behind a proxy that always sets that header. It is on automatically on Railway.
 
 Without Quran ID credentials the server still runs: public endpoints work, and `/auth/quran/login/` returns `503`.
 
@@ -413,10 +417,29 @@ Tests run against a temporary PostgreSQL database that is created and destroyed 
 
 ## Deployment
 
+### Railway
+
+`railway.json` runs `collectstatic` and starts gunicorn. Railway itself sets `RAILWAY_PUBLIC_DOMAIN` and `RAILWAY_ENVIRONMENT`. From these, the settings:
+
+- **Allow the address.** The Railway address is added to `ALLOWED_HOSTS`.
+- **Trust it for POST requests.** `https://<that address>` is added to `CSRF_TRUSTED_ORIGINS`, so the website's POST requests pass the CSRF check.
+- **Trust the proxy.** Railway's proxy handles HTTPS and passes each request on as plain HTTP. Its `X-Forwarded-Proto` header tells Django the request was HTTPS.
+
+Without these settings, every POST from the site fails with `403 CSRF check Failed`.
+
+Set on the Railway service:
+
+- `SECRET_KEY` and the `DB_*` variables. `DEBUG` stays unset or `false`.
+- `QURAN_ID_REDIRECT_URI=https://<your-app>.up.railway.app/auth/quran/callback/`, registered with Quran ID.
+- The `QURAN_ID_*` and `QF_*` credentials.
+- For a custom domain: add it to `ALLOWED_HOSTS`, and add `https://<domain>` to `CSRF_TRUSTED_ORIGINS`.
+
+### Checklist
+
 The current configuration is for local development. Before deploying:
 
 - **Settings.**
-  - Set `ALLOWED_HOSTS` to your production domain.
+  - Set `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` for your production domain. On Railway its own address is added automatically.
   - Set `DEBUG=false` and a strong `SECRET_KEY`.
 - **Server and HTTPS.**
   - Run behind a production WSGI/ASGI server, such as gunicorn or uvicorn, with HTTPS.
