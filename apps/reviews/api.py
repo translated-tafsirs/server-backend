@@ -51,6 +51,7 @@ from .schemas import (
     ReviewerReportPage,
     ReleaseSchema,
     ReleaseInput,
+    MySuggestionSchema,
 )
 
 
@@ -407,3 +408,60 @@ def change_release(
             payload.released,
             payload.note,
         )
+
+
+# the signed-in person's own suggested fixes (readers and reviewers alike),
+# newest first, for My suggestions; readers have no review queue
+@router.get(
+    "/my-suggestions",
+    response=list[MySuggestionSchema],
+)
+def my_suggestions(request, limit: int = 100):
+
+    reports = (
+        ReviewerReport.objects
+        .select_related(
+            "revision__translation__segment__entry__source",
+            "proposed_revision",
+        )
+        .filter(
+            reviewer=request.user,
+            kind="issue",
+            proposed_revision__isnull=False,
+        )
+        .order_by("-created_at", "-pk")[:max(1, min(limit, 200))]
+    )
+
+    def comment(report):
+        # the maintainer's decision comment, else the reviewer's reason for
+        # dismissing it
+        review = getattr(report.proposed_revision, "review", None)
+        if review is not None:
+            return review.comment
+        return report.resolution_comment
+
+    def state(report):
+        status = report.proposed_revision.status
+        if status == "approved":
+            return "approved"
+        if status == "rejected":
+            return "sent_back"
+        if report.status == "dismissed":
+            return "not_used"
+        return "waiting"
+
+    return [
+        {
+            "id": report.pk,
+            "translation_id": report.revision.translation_id,
+            "language": report.revision.translation.language,
+            **describe_segment(report.revision.translation.segment),
+            "text": report.proposed_revision.text,
+            "description": report.description,
+            "state": state(report),
+            "comment": comment(report),
+            "created_at": report.created_at,
+        }
+        for report in reports
+    ]
+

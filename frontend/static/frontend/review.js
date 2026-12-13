@@ -121,7 +121,7 @@
     if (view === 'changes') $('[data-qtitle]').textContent = isM ? 'Final review' : 'Review queue';
     $('[data-qlead]').textContent = (view === 'drafts'
       ? 'AI translations that no one has edited yet, in '
-      : 'Fixes proposed by reviewers, and reports on them, in ') + codes.map(langName).join(', ') + '.';
+      : 'Fixes suggested by readers and reviewers, and reports on them, in ') + codes.map(langName).join(', ') + '.';
     var chips = [['Waiting', 'open'], ['Reported', 'reported'], ['Approved', 'approved'], ['Sent back', 'sent_back'], ['All', 'all']];
     $('.chips').innerHTML = chips.map(function (c) { return '<button class="chip" type="button" data-f="' + c[1] + '" aria-pressed="' + (c[1] === status) + '">' + c[0] + '</button>'; }).join('');
     var sortSel = $('[data-sort]'); sortSel.value = sort;

@@ -203,6 +203,26 @@ class ReleaseInput(Schema):
     note: str = Field(default="", max_length=2000)
 
 
+# A person's own suggested fixes, for My suggestions
+
+class MySuggestionSchema(Schema):
+
+    id: int
+    translation_id: UUID
+    language: str
+    source_name: str
+    surah: int | None = None
+    surah_name: str = ""
+    reference: str
+    text: str
+    description: str
+    # waiting (for review), approved, sent_back (a maintainer rejected the
+    # fix) or not_used (a reviewer dismissed it)
+    state: str
+    comment: str = ""
+    created_at: datetime
+
+
 # Paginated responses
 
 class ReviewQueuePage(Schema):

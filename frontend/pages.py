@@ -23,7 +23,7 @@ PAGES = {
     'sources': {'title': 'Sources', 'nav': 'none', 'css': ['info'], 'js': []},
     'suggest-a-fix': {'title': 'Suggest a fix', 'nav': 'none', 'css': ['reader', 'suggest'], 'js': ['suggest']},
     'suggestion-approved': {'title': 'Your suggestion was approved', 'nav': 'none', 'css': ['errors'], 'js': []},
-    'suggestion-sent': {'title': 'Suggestion sent', 'nav': 'none', 'css': ['suggest'], 'js': []},
+    'suggestion-sent': {'title': 'Suggestion sent', 'nav': 'none', 'css': ['suggest'], 'js': ['sugglist']},
     'surahs': {'title': 'Choose a surah', 'nav': 'read', 'css': [], 'js': ['library']},
     'surah': {'title': 'Surah', 'nav': 'read', 'css': [], 'js': ['library']},
     'read': {'title': 'Read', 'nav': 'read', 'css': ['reader'], 'js': ['reader', 'account']},
