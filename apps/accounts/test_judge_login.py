@@ -18,6 +18,8 @@ class JudgeLoginTests(TestCase):
         cls.judge = User.objects.create_user(username="judge_one", password="a-long-judge-password")
         cls.quran = User.objects.create(username="quran_user", password=make_password(None))
         cls.inactive = User.objects.create_user(username="judge_off", password="a-long-judge-password", is_active=False)
+        cls.staff = User.objects.create_user(username="judge_staff", password="a-long-judge-password", is_staff=True)
+        cls.admin = User.objects.create_superuser(username="judge_admin", password="a-long-judge-password")
 
     def setUp(self):
         cache.clear()
@@ -54,6 +56,17 @@ class JudgeLoginTests(TestCase):
         self.assertContains(self.post("quran_user", ""), "match an account")
         self.assertContains(self.post("judge_off", "a-long-judge-password"), "match an account")
         self.assertFalse(self.signed_in())
+
+    def test_staff_and_admin_accounts_cannot_sign_in(self):
+        # the same answer as a wrong password, and it counts as a failed attempt
+        for name in ("judge_staff", "judge_admin"):
+            with self.subTest(account=name):
+                response = self.post(name, "a-long-judge-password")
+                self.assertContains(response, "match an account")
+                self.assertFalse(self.signed_in())
+        # a normal account still works afterwards
+        cache.clear()
+        self.assertEqual(self.post("judge_one", "a-long-judge-password").status_code, 302)
 
     def test_locks_after_five_failures(self):
         for _ in range(5):

@@ -7,7 +7,10 @@ test_judge_login.py, the URL in config/urls.py and JUDGE_LOGIN in settings).
   the address is a normal 404.
 - Linked from nowhere: /judge-login/.
 - Any active account with a password can sign in (create them in the Django
-  admin). Quran ID accounts have no usable password, so they cannot.
+  admin), except staff and superuser accounts, which use /admin/. Quran ID
+  accounts have no usable password, so they cannot.
+- A refused staff account gets the same answer as a wrong password, so the
+  page doesn't reveal which accounts are staff.
 - After 5 failed attempts for a username, or from one address, it waits 15
   minutes.
 """
@@ -81,7 +84,7 @@ def judge_login(request):
             error = "Too many failed attempts. Please wait 15 minutes and try again."
         else:
             user = authenticate(request, username=username, password=password)
-            if user is not None and user.is_active:
+            if user is not None and user.is_active and not (user.is_staff or user.is_superuser):
                 for key in keys:
                     cache.delete(key)
                 login(request, user)
