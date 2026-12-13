@@ -241,7 +241,7 @@ QF_CONTENT_SCOPE = os.getenv("QF_CONTENT_SCOPE", "")
 # Quran Foundation recitation for the reader's player: its ayah-by-ayah audio comes with word
 # timings, so words light up as they're recited. 7 is Mishary Rashid Alafasy (Murattal).
 QF_RECITATION_ID = int(os.getenv("QF_RECITATION_ID", "7"))
-QF_AUDIO_BASE = os.getenv("QF_AUDIO_BASE", "https://verses.quran.com/").rstrip("/") + "/"
+QF_AUDIO_BASE = os.getenv("QF_AUDIO_BASE", "https://verses.quran.foundation/").rstrip("/") + "/"
 
 # Seconds to cache Content API responses (Quran text rarely changes).
 QF_CACHE_SECONDS = int(os.getenv("QF_CACHE_SECONDS", str(60 * 60 * 24)))
