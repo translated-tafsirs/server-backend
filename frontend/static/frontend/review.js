@@ -214,8 +214,15 @@
       }).join('') : '<p class="note-s">No reports yet.</p>';
 
       var pending = latest.status === 'pending';
-      $('[data-rev]').hidden = !pending || isM;
+      /* maintainers can do everything reviewers can, then merge or send back */
+      $('[data-rev]').hidden = !pending;
       $('[data-mnt]').hidden = !pending || !isM;
+      var rec = $('[data-rev] [data-act=approve]');
+      rec.textContent = isM ? 'Recommend' : 'Approve';
+      rec.className = 'btn ' + (isM ? 'btn--secondary' : 'btn--primary');
+      $('[data-rev] .note-s').textContent = isM
+        ? 'Reviewer actions. Recommending adds your approval; merging below publishes it.'
+        : 'Approving sends it to a maintainer to merge.';
       $('[data-check]').href = 'verify-passage.html?id=' + encodeURIComponent(id);
       var fixUrl = 'suggest-a-fix.html?t=' + encodeURIComponent(id) + '&back=' + encodeURIComponent('change.html?id=' + id + '&from=' + from);
       document.querySelectorAll('[data-fixlink]').forEach(function (a) { a.href = fixUrl; });
