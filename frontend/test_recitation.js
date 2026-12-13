@@ -1,4 +1,4 @@
-/* Run with node --test frontend/test_recitation.js (no npm dependencies). */
+/* Run: node --test frontend/test_recitation.js (no npm dependencies). */
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -6,51 +6,106 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 function fixture() {
-  const listeners = {}, windowListeners = {};
-  function audio() {
+  const listeners = {}, windowListeners = {}, frames = new Map();
+  let nextFrame = 0;
+  const segments = [[1, 100, 700], [2, 900, 1500]];
+  function row(key) {
+    const words = [1, 2].map(n => {
+      const classes = new Set();
+      return {dataset: {recitationWord: String(n)}, classes,
+        classList: {toggle: (name, on) => on ? classes.add(name) : classes.delete(name)}};
+    });
+    const button = {innerHTML: '', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, closest: () => r};
     const error = {hidden: true};
-    return {error, pauses: 0, matches: () => true,
-      pause() { this.pauses++; }, parentElement: {querySelector: () => error}};
+    const audio = {dataset: {ayahAudio: key, segments: JSON.stringify(segments)}, paused: true, ended: false,
+      currentTime: 0, play() { this.paused = false; this.ended = false; return Promise.resolve(); },
+      pause() { this.paused = true; }};
+    const r = {audio, button, words, error, querySelector(s) {
+      return s.startsWith('audio') ? audio : s === '[data-recitation-toggle]' ? button : error;
+    }, querySelectorAll: () => words};
+    return r;
   }
-  const a = audio(), b = audio();
-  const container = {querySelectorAll: () => [a, b],
-    addEventListener: (name, fn, capture) => { assert.equal(capture, true); listeners[name] = fn; }};
-  const window = {TT: {esc: s => String(s).replace(/"/g, '&quot;')},
-    addEventListener: (name, fn) => { windowListeners[name] = fn; }};
+  const a = row('1:1'), b = row('1:2');
+  const container = {contains: () => true, addEventListener(name, fn) { listeners[name] = fn; }};
+  const window = {TT: {esc: s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')},
+    addEventListener: (name, fn) => { windowListeners[name] = fn; },
+    requestAnimationFrame(fn) { frames.set(++nextFrame, fn); return nextFrame; },
+    cancelAnimationFrame(id) { frames.delete(id); }};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'static/frontend/recitation.js'), 'utf8'), {window});
-  return {a, b, listeners, windowListeners, player: window.TT.recitation(container)};
+  return {a, b, segments, frames, windowListeners, player: window.TT.recitation(container),
+    click: r => listeners.click({target: {closest: () => r.button}}),
+    event: (name, r) => listeners[name]({target: r.audio})};
 }
 
-test('native controls use the supplied verse URL, with no autoplay', () => {
-  const {player} = fixture();
-  const verse = {verse_key: '2:255', audio_url: 'https://example.test/262.mp3'};
+test('single accessible button, no native controls, correct attribution', () => {
+  const {player, segments} = fixture();
+  const verse = {verse_key: '1:1', audio_url: 'https://example.test/001001.mp3', audio_segments: segments, audio_source: 'qul'};
   const html = player.markup(verse);
-  assert.match(html, /controls preload="none"/);
-  assert.match(html, /src="https:\/\/example.test\/262.mp3"/);
-  assert.match(html, /Recitation of ayah 2:255/);
-  assert.doesNotMatch(html, /autoplay/);
-  assert.equal(player.markup({verse_key: '2:255'}), '');
-  assert.match(player.credit([verse]), /Al Quran Cloud/);
-  assert.equal(player.credit([]), '');
+  assert.match(html, /aria-label="Play recitation of ayah 1:1"/);
+  assert.match(html, /<audio hidden preload="none"/);
+  assert.doesNotMatch(html, /\bcontrols\b|autoplay/);
+  assert.match(html, /data-segments="\[\[1,100,700\],\[2,900,1500\]\]"/);
+  assert.equal(player.markup({verse_key: '1:1'}), '');
+  assert.match(player.credit([verse]), />QUL</);
+  assert.match(player.credit([{...verse, audio_source: 'alquran_cloud'}]), /Al Quran Cloud/);
 });
 
-test('starting a second verse pauses the first, and cleanup pauses all', () => {
-  const {a, b, listeners, player, windowListeners} = fixture();
-  listeners.play({target: b});
-  assert.equal(a.pauses, 1);
-  assert.equal(b.pauses, 0);
+test('word markup preserves Arabic, standalone marks, spaces and verse numbers', () => {
+  const {player, segments} = fixture();
+  const text = 'بِسْمِ  ۚ ٱللَّهِ ۝١';
+  const html = player.words({audio_segments: segments}, text);
+  assert.equal(html.replace(/<\/?span[^>]*>/g, ''), text);
+  assert.equal((html.match(/data-recitation-word=/g) || []).length, 2);
+  assert.equal(player.words({audio_segments: []}, text), text);
+  assert.equal(player.words({audio_segments: [[1,0,10]]}, text), text);
+  assert.equal(player.words({audio_segments: segments}, '<script>'), '&lt;script&gt;');
+});
+
+test('play, timed highlighting, gaps, pause, resume and buffering', async () => {
+  const {a, click, event, frames} = fixture();
+  click(a); event('playing', a);
+  assert.match(a.button.attrs['aria-label'], /^Pause/);
+  assert.equal(frames.size, 1);
+  a.audio.currentTime = 0.4; event('timeupdate', a);
+  assert(a.words[0].classes.has('is-reciting'));
+  a.audio.currentTime = 0.8; event('timeupdate', a);
+  assert(a.words[0].classes.has('is-recited'));
+  assert(!a.words[1].classes.has('is-reciting'));
+  a.audio.currentTime = 1; event('timeupdate', a);
+  assert(a.words[1].classes.has('is-reciting'));
+  event('waiting', a); assert.equal(frames.size, 0);
+  click(a); event('pause', a); assert.equal(a.audio.currentTime, 1);
+  assert(a.words[1].classes.has('is-reciting'));
+  assert.match(a.button.attrs['aria-label'], /^Play/);
+  click(a); event('playing', a); assert.equal(a.audio.currentTime, 1);
+  await Promise.resolve();
+});
+
+test('completion, replay, switching and navigation reset', () => {
+  const {a, b, click, event, player, windowListeners} = fixture();
+  click(a); event('playing', a);
+  a.audio.ended = true; a.audio.paused = true; a.audio.currentTime = 1.5; event('ended', a);
+  assert(a.words.every(w => w.classes.has('is-recited')));
+  assert.match(a.button.attrs['aria-label'], /^Play/);
+  click(a); event('playing', a); assert.equal(a.audio.currentTime, 0);
+  assert(a.words.every(w => w.classes.size === 0));
+  a.audio.currentTime = 1; event('timeupdate', a);
+  click(b); event('playing', b);
+  assert(a.audio.paused); assert.equal(a.audio.currentTime, 0);
+  assert(a.words.every(w => w.classes.size === 0));
+  event('ended', a); assert(a.words.every(w => w.classes.size === 0));
+  windowListeners.pagehide(); assert(b.audio.paused);
   player.stop();
-  assert.equal(a.pauses, 2);
-  assert.equal(b.pauses, 1);
-  windowListeners.pagehide();
-  assert.equal(a.pauses, 3);
-  assert.equal(b.pauses, 2);
 });
 
-test('media failure reports an error and playback clears it', () => {
-  const {a, listeners} = fixture();
-  listeners.error({target: a});
+test('rejected play shows error, stale rejection after switching is ignored', async () => {
+  const {a, b, click, event} = fixture();
+  a.audio.play = () => Promise.reject(new Error('offline'));
+  click(a); await new Promise(resolve => setImmediate(resolve));
   assert.equal(a.error.hidden, false);
-  listeners.play({target: a});
-  assert.equal(a.error.hidden, true);
+  assert.match(a.button.attrs['aria-label'], /^Play/);
+  click(a); click(b); event('playing', b);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(b.error.hidden, true); assert.equal(b.audio.paused, false);
+  event('error', b); assert.equal(b.error.hidden, false);
 });

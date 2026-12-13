@@ -257,15 +257,44 @@ All API paths are under `/api/v1/`. The full schema is at `/api/v1/openapi.json`
 
 ### Ayah recitation
 
-Both the local Quran ayah endpoints and the Content API verse endpoints include an
-`audio_url` for each valid ayah. The URL points to an individual recorded verse
-by Mishary Rashid Alafasy (128 kbps, Murattal) on the
-[Al Quran Cloud audio CDN](https://alquran.cloud/cdn). The reader uses native
-HTML audio controls with `preload="none"`; only one ayah plays at a time.
-The audio is streamed from the CDN, not synthesized or proxied by Django.
-No new API keys, Python packages or database migrations are needed. An internet
-connection and CDN availability are required; review the provider's terms before
-public deployment. Test the player on `read.html?s=1&a=1` with imported data.
+Both the local Quran and Content API endpoints return `audio_url`,
+`audio_source` (`qul` or `alquran_cloud`) and `audio_segments` (one-based
+word position, start ms, end ms). The reader has a single play/pause button;
+Arabic words change colour as they are recited, using the audio clock.
+Completed words remain highlighted until replay or switching ayahs.
+
+#### Enable synchronised recitation
+
+1. Sign in to QUL and download the JSON export from
+   [Mishari Rashid al-Afasy (Ayah by Ayah)](https://qul.tarteel.ai/resources/recitation/mishari-rashid-al-afasy-ayah-by-ayah).
+   Choose the ayah-by-ayah export, not the surah-by-surah recording. Extract
+   the JSON if the download is an archive; do not use a SQLite file here.
+2. Save it as `apps/quran/data/alafasy_recitation.json` (or set
+   `QUL_RECITATION_JSON` in `.env` to the absolute path).
+3. From the repository root, validate it:
+   `python -m apps.quran.recitation apps/quran/data/alafasy_recitation.json`.
+   The validator checks structural coverage, not word alignment or audio playback.
+4. Restart Django so the in-process data cache is refreshed, and hard-refresh
+   the reader. Try `read.html?s=1&a=1` with imported Quran and tafsir data.
+
+The recording and timestamps are always taken from the same QUL entry. If
+there is no usable QUL entry, the existing Al Quran Cloud audio remains
+available without word highlighting. If timings are invalid or the visible
+Arabic word count does not match the positions, playback still works but
+highlighting is disabled for that ayah. The renderer preserves whitespace,
+Arabic characters and diacritics; the position-count check cannot prove
+linguistic alignment across all scripts, so check representative verses.
+
+No additional dependencies, migrations, API keys or AI models are required.
+The export is not bundled; its licence is listed as unconfirmed by QUL. Check
+permission before distributing the data or audio; for production, use authorised
+self-hosted audio matching the exact timed recordings rather than relying on
+QUL's CDN. The browser needs network access to the selected audio host.
+
+Run `python -m unittest apps.quran.test_recitation` and
+`node --test frontend/test_recitation.js` for offline tests, then
+`python manage.py test apps.quran.test_recitation_api apps.content.tests frontend.tests`
+for Django integration tests.
 
 ### Tafsir
 

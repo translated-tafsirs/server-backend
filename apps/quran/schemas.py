@@ -4,7 +4,7 @@ and Ayah records.
 
 from ninja import Schema
 
-from .recitation import recitation_url
+from .recitation import recitation_data
 
 class SurahSchema(Schema):
     number: int
@@ -19,7 +19,17 @@ class AyahSchema(Schema):
     verse_key: str
     arabic_text: str
     audio_url: str | None = None
+    audio_segments: list[list[int]]
+    audio_source: str | None = None
 
     @staticmethod
     def resolve_audio_url(obj):
-        return recitation_url(obj.verse_key)
+        return recitation_data(obj.verse_key)["audio_url"]
+
+    @staticmethod
+    def resolve_audio_segments(obj):
+        return recitation_data(obj.verse_key)["audio_segments"]
+
+    @staticmethod
+    def resolve_audio_source(obj):
+        return recitation_data(obj.verse_key)["audio_source"]

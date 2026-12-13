@@ -1,6 +1,6 @@
 from ninja import Schema
 
-from apps.quran.recitation import recitation_url
+from apps.quran.recitation import recitation_data
 
 
 class LanguageSchema(Schema):
@@ -22,10 +22,20 @@ class VerseSchema(Schema):
     text_uthmani: str
     translation: str
     audio_url: str | None = None
+    audio_segments: list[list[int]]
+    audio_source: str | None = None
 
     @staticmethod
     def resolve_audio_url(obj):
-        return recitation_url(obj["verse_key"])
+        return recitation_data(obj["verse_key"])["audio_url"]
+
+    @staticmethod
+    def resolve_audio_segments(obj):
+        return recitation_data(obj["verse_key"])["audio_segments"]
+
+    @staticmethod
+    def resolve_audio_source(obj):
+        return recitation_data(obj["verse_key"])["audio_source"]
 
 
 class ChapterVersesSchema(Schema):

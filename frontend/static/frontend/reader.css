@@ -8,8 +8,12 @@
 .ayah-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .ayah-row__arabic { font: 400 30px/58px var(--font-quran); direction: rtl; text-align: right; color: var(--text-primary); }
 .ayah-row__tr { font: italic 400 16px/26px var(--font-display); color: var(--text-muted); }
-.ayah-recitation { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.ayah-recitation audio { width: 280px; max-width: 100%; height: 40px; }
+.ayah-recitation { display: flex; align-items: center; gap: 8px; }
+.ayah-recitation audio[hidden], .ayah-recitation__error[hidden] { display: none; }
+.ayah-recitation__toggle svg { width: 20px; height: 20px; }
+.ayah-recitation__toggle:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 3px; }
+.ayah-row__arabic [data-recitation-word].is-recited { color: var(--text-accent); }
+.ayah-row__arabic [data-recitation-word].is-reciting { color: var(--text-accent); background: var(--diff-changed-bg); border-radius: 4px; }
 .ayah-recitation__error { font: 400 13px/20px var(--font-ui); color: var(--text-muted); }
 .ayah-credit { font: 400 13px/20px var(--font-ui); color: var(--text-muted); margin-top: 0; }
 
