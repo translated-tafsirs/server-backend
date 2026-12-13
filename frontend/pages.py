@@ -26,7 +26,7 @@ PAGES = {
     'suggestion-sent': {'title': 'Suggestion sent', 'nav': 'none', 'css': ['suggest'], 'js': ['sugglist']},
     'surahs': {'title': 'Choose a surah', 'nav': 'read', 'css': [], 'js': ['library']},
     'surah': {'title': 'Surah', 'nav': 'read', 'css': [], 'js': ['library']},
-    'read': {'title': 'Read', 'nav': 'read', 'css': ['reader'], 'js': ['reader', 'account']},
+    'read': {'title': 'Read', 'nav': 'read', 'css': ['reader'], 'js': ['recitation', 'reader', 'account']},
     'verify-passage': {'title': 'Check this passage', 'nav': 'review', 'css': ['reviewer', 'review'], 'js': ['review']},
     'who-sees-what': {'title': 'Who sees what', 'nav': 'none', 'css': ['info'], 'js': []},
 }

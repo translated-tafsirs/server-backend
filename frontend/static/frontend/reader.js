@@ -17,6 +17,7 @@
   var langs = [], sources = [], surah = null, entry = null;
 
   var ayahBox = $('[data-ayahs]'), textBox = $('[data-text]'), trust = $('[data-trust]');
+  var recitation = T.recitation(ayahBox);
   var arWrap = $('.tafsir__arabic'), sw = $('[data-arabic-switch]');
   sw.checked = T.pref.get('show-arabic', '0') === '1';
   sw.addEventListener('change', function () { T.pref.set('show-arabic', sw.checked ? '1' : '0'); syncSwitch(); });
@@ -35,6 +36,7 @@
   /* ---- Ayahs ---- */
   function renderAyahs(keys) {
     var first = Number(keys[0].split(':')[1]), last = Number(keys[keys.length - 1].split(':')[1]);
+    recitation.stop();
     ayahBox.setAttribute('aria-busy', 'true');
     var arabicOnly = T.isArabic(state.lang);
     return T.api.get('/content/chapters/' + s + '/verses', { language: T.ayahLanguage(state.lang), from_ayah: first, to_ayah: last }).then(function (c) {
@@ -43,19 +45,22 @@
         return '<div class="ayah-row"><span class="medallion">' + esc(v.verse_key) + '</span><div class="ayah-row__text">' +
           '<p class="ayah-row__arabic" lang="ar" dir="rtl">' + esc(v.text_uthmani) + '</p>' +
           (v.translation ? '<p class="ayah-row__tr" lang="' + esc(c.language) + '" dir="' + esc(c.direction) + '">' + esc(v.translation) + '</p>' : '') +
-          '</div></div>';
+          recitation.markup(v) + '</div></div>';
       }).join('');
       var credit = c.translation ? 'Translation: ' + esc(c.translation.name || 'Quran Foundation') + ' · Quran Foundation'
         : arabicOnly ? 'Arabic from Quran Foundation'
         : 'No ayah translation in ' + esc(lang().name) + ' yet · Arabic from Quran Foundation';
-      ayahBox.innerHTML = rows + '<p class="ayah-credit">' + credit + '</p>';
+      recitation.stop();
+      ayahBox.innerHTML = rows + '<p class="ayah-credit">' + credit + '</p>' + recitation.credit(c.verses);
     }).catch(function () {
       /* Content API unavailable: fall back to the Arabic stored on this server. */
       return T.api.get('/quran/surahs/' + s + '/ayahs').then(function (all) {
-        ayahBox.innerHTML = all.filter(function (v) { return keys.indexOf(v.verse_key) > -1; }).map(function (v) {
-          return '<div class="ayah-row"><span class="medallion">' + esc(v.verse_key) + '</span><div class="ayah-row__text"><p class="ayah-row__arabic" lang="ar" dir="rtl">' + esc(v.arabic_text) + '</p></div></div>';
-        }).join('') + '<p class="ayah-credit">' + (arabicOnly ? '' : 'The ayah translation is unavailable right now. ') + 'Arabic text: Quranic Universal Library (QUL).</p>';
-      }).catch(function () { ayahBox.innerHTML = failBox('The ayahs didn’t load', 'Please try again in a moment.'); });
+        var verses = all.filter(function (v) { return keys.indexOf(v.verse_key) > -1; });
+        recitation.stop();
+        ayahBox.innerHTML = verses.map(function (v) {
+          return '<div class="ayah-row"><span class="medallion">' + esc(v.verse_key) + '</span><div class="ayah-row__text"><p class="ayah-row__arabic" lang="ar" dir="rtl">' + esc(v.arabic_text) + '</p>' + recitation.markup(v) + '</div></div>';
+        }).join('') + '<p class="ayah-credit">' + (arabicOnly ? '' : 'The ayah translation is unavailable right now. ') + 'Arabic text: Quranic Universal Library (QUL).</p>' + recitation.credit(verses);
+      }).catch(function () { recitation.stop(); ayahBox.innerHTML = failBox('The ayahs didn’t load', 'Please try again in a moment.'); });
     }).then(function () { ayahBox.removeAttribute('aria-busy'); });
   }
 
@@ -173,6 +178,7 @@
   }
 
   function load() {
+    recitation.stop();
     /* the tafsir must be readable in the chosen language; pick another if not */
     if (!state.source || !T.sourceReadable(state.source, state.lang)) state.source = T.pickSource(sources, state.lang);
     if (!state.source) return noneReadable();
@@ -263,6 +269,7 @@
     return load();
   }).catch(function (e) {
     if (e && e.status === 404) { location.replace('not-found.html'); return; }
+    recitation.stop();
     ayahBox.innerHTML = failBox('This passage didn’t load', 'Please try again in a moment.');
     textBox.innerHTML = '';
   });

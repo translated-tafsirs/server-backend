@@ -1,0 +1,392 @@
+diff --git a/README.md b/README.md
+index 18a6a8a..b2db0fa 100644
+--- a/README.md
++++ b/README.md
+@@ -255,6 +255,18 @@ All API paths are under `/api/v1/`. The full schema is at `/api/v1/openapi.json`
+ | GET | `/quran/surahs/{number}/ayahs` | none | Ayahs of a surah (Arabic text) |
+ | GET | `/quran/ayah/{surah}/{ayah}` | none | One ayah |
+ 
++### Ayah recitation
++
++Both the local Quran ayah endpoints and the Content API verse endpoints include an
++`audio_url` for each valid ayah. The URL points to an individual recorded verse
++by Mishary Rashid Alafasy (128 kbps, Murattal) on the
++[Al Quran Cloud audio CDN](https://alquran.cloud/cdn). The reader uses native
++HTML audio controls with `preload="none"`; only one ayah plays at a time.
++The audio is streamed from the CDN, not synthesized or proxied by Django.
++No new API keys, Python packages or database migrations are needed. An internet
++connection and CDN availability are required; review the provider's terms before
++public deployment. Test the player on `read.html?s=1&a=1` with imported data.
++
+ ### Tafsir
+ 
+ | Method | Path | Auth | Description |
+diff --git a/apps/content/schemas.py b/apps/content/schemas.py
+index d62701e..1366d91 100644
+--- a/apps/content/schemas.py
++++ b/apps/content/schemas.py
+@@ -1,5 +1,7 @@
+ from ninja import Schema
+ 
++from apps.quran.recitation import recitation_url
++
+ 
+ class LanguageSchema(Schema):
+     code: str
+@@ -19,6 +21,11 @@ class VerseSchema(Schema):
+     number: int
+     text_uthmani: str
+     translation: str
++    audio_url: str | None = None
++
++    @staticmethod
++    def resolve_audio_url(obj):
++        return recitation_url(obj["verse_key"])
+ 
+ 
+ class ChapterVersesSchema(Schema):
+diff --git a/apps/content/tests.py b/apps/content/tests.py
+index 3536b30..33556e1 100644
+--- a/apps/content/tests.py
++++ b/apps/content/tests.py
+@@ -208,6 +208,10 @@ class ApiTests(TestCase):
+         body = r.json()
+         self.assertEqual(body["translation"], {"id": 20, "name": "Saheeh International"})
+         self.assertEqual([v["verse_key"] for v in body["verses"]], ["1:2", "1:3"])
++        self.assertEqual([v["audio_url"] for v in body["verses"]], [
++            "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2.mp3",
++            "https://cdn.islamic.network/quran/audio/128/ar.alafasy/3.mp3",
++        ])
+ 
+     def test_unknown_language_and_chapter(self):
+         self.assertEqual(
+@@ -247,7 +251,8 @@ class FirstVerseTests(TestCase):
+ 
+         body = r.json()
+         self.assertEqual(body["verses"], [{"verse_key": "1:1", "number": 1, "text_uthmani": "arabic 1",
+-                                           "translation": "Text 1 x"}])
++                                           "translation": "Text 1 x",
++                                           "audio_url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1.mp3"}])
+         self.assertEqual(body["translation"]["name"], "Saheeh International")
+         self.assertEqual(get.call_count, 2)
+         self.assertEqual(get.call_args_list[1].args[1]["per_page"], 1)
+diff --git a/apps/quran/recitation.py b/apps/quran/recitation.py
+new file mode 100644
+index 0000000..34dc899
+--- /dev/null
++++ b/apps/quran/recitation.py
+@@ -0,0 +1,38 @@
++"""Resolve canonical ayah keys to recorded Alafasy audio on Al Quran Cloud.
++
++The CDN uses a global 1–6236 ayah number, not the database primary key.
++Use the bundled complete surah metadata so partial database imports are safe.
++"""
++
++import json
++from pathlib import Path
++
++RECITATION_BASE = 'https://cdn.islamic.network/quran/audio/128/ar.alafasy'
++
++
++def _load_ranges():
++    data = json.loads((Path(__file__).parent / 'data' / 'surahs.json').read_text(encoding='utf-8'))
++    ranges = {}
++    offset = 0
++    for surah in range(1, 115):
++        count = data[str(surah)]['verses_count']
++        ranges[surah] = (offset, count)
++        offset += count
++    if offset != 6236:
++        raise ValueError('Unexpected Quran verse count in surah metadata.')
++    return ranges
++
++
++_RANGES = _load_ranges()
++
++
++def recitation_url(verse_key: str) -> str | None:
++    """Return a streaming URL, or None for an invalid canonical ayah key."""
++    try:
++        surah, ayah = map(int, verse_key.split(':'))
++        offset, count = _RANGES[surah]
++    except (AttributeError, ValueError, KeyError):
++        return None
++    if not 1 <= ayah <= count or verse_key != f'{surah}:{ayah}':
++        return None
++    return f'{RECITATION_BASE}/{offset + ayah}.mp3'
+diff --git a/apps/quran/schemas.py b/apps/quran/schemas.py
+index 040ddc9..8969006 100644
+--- a/apps/quran/schemas.py
++++ b/apps/quran/schemas.py
+@@ -2,7 +2,9 @@
+ and Ayah records.
+ """
+ 
+-from ninja import Schema 
++from ninja import Schema
++
++from .recitation import recitation_url
+ 
+ class SurahSchema(Schema):
+     number: int
+@@ -15,4 +17,9 @@ class AyahSchema(Schema):
+     surah_id: int 
+     number: int
+     verse_key: str
+-    arabic_text: str
+\ No newline at end of file
++    arabic_text: str
++    audio_url: str | None = None
++
++    @staticmethod
++    def resolve_audio_url(obj):
++        return recitation_url(obj.verse_key)
+diff --git a/apps/quran/test_recitation.py b/apps/quran/test_recitation.py
+new file mode 100644
+index 0000000..9a91c24
+--- /dev/null
++++ b/apps/quran/test_recitation.py
+@@ -0,0 +1,23 @@
++"""Check canonical audio numbering independently of DB IDs and API credentials."""
++
++from unittest import TestCase
++
++from apps.quran.recitation import recitation_url, RECITATION_BASE, _RANGES
++
++
++class RecitationURLTests(TestCase):
++    def test_known_ayahs(self):
++        for key, number in [('1:1', 1), ('1:7', 7), ('2:1', 8),
++                            ('2:255', 262), ('112:1', 6222), ('114:6', 6236)]:
++            with self.subTest(key=key):
++                self.assertEqual(recitation_url(key), f'{RECITATION_BASE}/{number}.mp3')
++
++    def test_all_ayahs_have_unique_consecutive_urls(self):
++        urls = [recitation_url(f'{surah}:{ayah}') for surah, (_, count) in _RANGES.items()
++                for ayah in range(1, count + 1)]
++        self.assertEqual(urls, [f'{RECITATION_BASE}/{i}.mp3' for i in range(1, 6237)])
++
++    def test_invalid_ayahs(self):
++        for key in ['0:1', '115:1', '1:0', '1:8', '2:287', '114:7', '1:1:1', '01:1', 'abc', None]:
++            with self.subTest(key=key):
++                self.assertIsNone(recitation_url(key))
+diff --git a/apps/quran/test_recitation_api.py b/apps/quran/test_recitation_api.py
+new file mode 100644
+index 0000000..dbf6461
+--- /dev/null
++++ b/apps/quran/test_recitation_api.py
+@@ -0,0 +1,17 @@
++"""Verify that local Quran endpoints expose audio without QF credentials."""
++from django.test import TestCase
++
++from .models import Ayah, Surah
++
++
++class RecitationAPITests(TestCase):
++    def test_local_ayah_and_surah_list(self):
++        surah = Surah.objects.create(number=2, name_arabic='البقرة', ayah_count=286)
++        Ayah.objects.create(surah=surah, number=255, arabic_text='آية')
++        url = 'https://cdn.islamic.network/quran/audio/128/ar.alafasy/262.mp3'
++        response = self.client.get('/api/v1/quran/ayah/2/255')
++        self.assertEqual(response.status_code, 200)
++        self.assertEqual(response.json()['audio_url'], url)
++        response = self.client.get('/api/v1/quran/surahs/2/ayahs')
++        self.assertEqual(response.status_code, 200)
++        self.assertEqual(response.json()[0]['audio_url'], url)
+diff --git a/frontend/pages.py b/frontend/pages.py
+index d1330b3..8ec7b99 100644
+--- a/frontend/pages.py
++++ b/frontend/pages.py
+@@ -26,7 +26,7 @@ PAGES = {
+     'suggestion-sent': {'title': 'Suggestion sent', 'nav': 'none', 'css': ['suggest'], 'js': ['sugglist']},
+     'surahs': {'title': 'Choose a surah', 'nav': 'read', 'css': [], 'js': ['library']},
+     'surah': {'title': 'Surah', 'nav': 'read', 'css': [], 'js': ['library']},
+-    'read': {'title': 'Read', 'nav': 'read', 'css': ['reader'], 'js': ['reader', 'account']},
++    'read': {'title': 'Read', 'nav': 'read', 'css': ['reader'], 'js': ['recitation', 'reader', 'account']},
+     'verify-passage': {'title': 'Check this passage', 'nav': 'review', 'css': ['reviewer', 'review'], 'js': ['review']},
+     'who-sees-what': {'title': 'Who sees what', 'nav': 'none', 'css': ['info'], 'js': []},
+ }
+diff --git a/frontend/static/frontend/reader.css b/frontend/static/frontend/reader.css
+index 290931f..93957bd 100644
+--- a/frontend/static/frontend/reader.css
++++ b/frontend/static/frontend/reader.css
+@@ -8,6 +8,9 @@
+ .ayah-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+ .ayah-row__arabic { font: 400 30px/58px var(--font-quran); direction: rtl; text-align: right; color: var(--text-primary); }
+ .ayah-row__tr { font: italic 400 16px/26px var(--font-display); color: var(--text-muted); }
++.ayah-recitation { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
++.ayah-recitation audio { width: 280px; max-width: 100%; height: 40px; }
++.ayah-recitation__error { font: 400 13px/20px var(--font-ui); color: var(--text-muted); }
+ .ayah-credit { font: 400 13px/20px var(--font-ui); color: var(--text-muted); margin-top: 0; }
+ 
+ .tafsir { display: flex; flex-direction: column; gap: 12px; }
+diff --git a/frontend/static/frontend/reader.js b/frontend/static/frontend/reader.js
+index 0b2b131..0ac24cc 100644
+--- a/frontend/static/frontend/reader.js
++++ b/frontend/static/frontend/reader.js
+@@ -17,6 +17,7 @@
+   var langs = [], sources = [], surah = null, entry = null;
+ 
+   var ayahBox = $('[data-ayahs]'), textBox = $('[data-text]'), trust = $('[data-trust]');
++  var recitation = T.recitation(ayahBox);
+   var arWrap = $('.tafsir__arabic'), sw = $('[data-arabic-switch]');
+   sw.checked = T.pref.get('show-arabic', '0') === '1';
+   sw.addEventListener('change', function () { T.pref.set('show-arabic', sw.checked ? '1' : '0'); syncSwitch(); });
+@@ -35,6 +36,7 @@
+   /* ---- Ayahs ---- */
+   function renderAyahs(keys) {
+     var first = Number(keys[0].split(':')[1]), last = Number(keys[keys.length - 1].split(':')[1]);
++    recitation.stop();
+     ayahBox.setAttribute('aria-busy', 'true');
+     var arabicOnly = T.isArabic(state.lang);
+     return T.api.get('/content/chapters/' + s + '/verses', { language: T.ayahLanguage(state.lang), from_ayah: first, to_ayah: last }).then(function (c) {
+@@ -43,19 +45,22 @@
+         return '<div class="ayah-row"><span class="medallion">' + esc(v.verse_key) + '</span><div class="ayah-row__text">' +
+           '<p class="ayah-row__arabic" lang="ar" dir="rtl">' + esc(v.text_uthmani) + '</p>' +
+           (v.translation ? '<p class="ayah-row__tr" lang="' + esc(c.language) + '" dir="' + esc(c.direction) + '">' + esc(v.translation) + '</p>' : '') +
+-          '</div></div>';
++          recitation.markup(v) + '</div></div>';
+       }).join('');
+       var credit = c.translation ? 'Translation: ' + esc(c.translation.name || 'Quran Foundation') + ' · Quran Foundation'
+         : arabicOnly ? 'Arabic from Quran Foundation'
+         : 'No ayah translation in ' + esc(lang().name) + ' yet · Arabic from Quran Foundation';
+-      ayahBox.innerHTML = rows + '<p class="ayah-credit">' + credit + '</p>';
++      recitation.stop();
++      ayahBox.innerHTML = rows + '<p class="ayah-credit">' + credit + '</p>' + recitation.credit(c.verses);
+     }).catch(function () {
+       /* Content API unavailable: fall back to the Arabic stored on this server. */
+       return T.api.get('/quran/surahs/' + s + '/ayahs').then(function (all) {
+-        ayahBox.innerHTML = all.filter(function (v) { return keys.indexOf(v.verse_key) > -1; }).map(function (v) {
+-          return '<div class="ayah-row"><span class="medallion">' + esc(v.verse_key) + '</span><div class="ayah-row__text"><p class="ayah-row__arabic" lang="ar" dir="rtl">' + esc(v.arabic_text) + '</p></div></div>';
+-        }).join('') + '<p class="ayah-credit">' + (arabicOnly ? '' : 'The ayah translation is unavailable right now. ') + 'Arabic text: Quranic Universal Library (QUL).</p>';
+-      }).catch(function () { ayahBox.innerHTML = failBox('The ayahs didn’t load', 'Please try again in a moment.'); });
++        var verses = all.filter(function (v) { return keys.indexOf(v.verse_key) > -1; });
++        recitation.stop();
++        ayahBox.innerHTML = verses.map(function (v) {
++          return '<div class="ayah-row"><span class="medallion">' + esc(v.verse_key) + '</span><div class="ayah-row__text"><p class="ayah-row__arabic" lang="ar" dir="rtl">' + esc(v.arabic_text) + '</p>' + recitation.markup(v) + '</div></div>';
++        }).join('') + '<p class="ayah-credit">' + (arabicOnly ? '' : 'The ayah translation is unavailable right now. ') + 'Arabic text: Quranic Universal Library (QUL).</p>' + recitation.credit(verses);
++      }).catch(function () { recitation.stop(); ayahBox.innerHTML = failBox('The ayahs didn’t load', 'Please try again in a moment.'); });
+     }).then(function () { ayahBox.removeAttribute('aria-busy'); });
+   }
+ 
+@@ -173,6 +178,7 @@
+   }
+ 
+   function load() {
++    recitation.stop();
+     /* the tafsir must be readable in the chosen language; pick another if not */
+     if (!state.source || !T.sourceReadable(state.source, state.lang)) state.source = T.pickSource(sources, state.lang);
+     if (!state.source) return noneReadable();
+@@ -263,6 +269,7 @@
+     return load();
+   }).catch(function (e) {
+     if (e && e.status === 404) { location.replace('not-found.html'); return; }
++    recitation.stop();
+     ayahBox.innerHTML = failBox('This passage didn’t load', 'Please try again in a moment.');
+     textBox.innerHTML = '';
+   });
+diff --git a/frontend/static/frontend/recitation.js b/frontend/static/frontend/recitation.js
+new file mode 100644
+index 0000000..ff6cbde
+--- /dev/null
++++ b/frontend/static/frontend/recitation.js
+@@ -0,0 +1,37 @@
++/* Native verse-by-verse Quran recitation player. The Django API provides
++   the audio URL for the canonical verse key; no speech synthesis is used. */
++(function (T) {
++  T.recitation = function (container) {
++    function stop(except) {
++      container.querySelectorAll('audio[data-ayah-audio]').forEach(function (audio) {
++        if (audio !== except) audio.pause();
++      });
++    }
++    // Media events do not bubble, so use capture for dynamically rendered rows.
++    container.addEventListener('play', function (event) {
++      if (!event.target.matches('audio[data-ayah-audio]')) return;
++      stop(event.target);
++      event.target.parentElement.querySelector('[data-audio-error]').hidden = true;
++    }, true);
++    container.addEventListener('error', function (event) {
++      if (!event.target.matches('audio[data-ayah-audio]')) return;
++      event.target.parentElement.querySelector('[data-audio-error]').hidden = false;
++    }, true);
++    window.addEventListener('pagehide', function () { stop(); });
++
++    return {
++      stop: function () { stop(); },
++      markup: function (verse) {
++        if (!verse.audio_url) return '';
++        return '<div class="ayah-recitation"><audio data-ayah-audio controls preload="none" src="' +
++          T.esc(verse.audio_url) + '" aria-label="Recitation of ayah ' + T.esc(verse.verse_key) +
++          ' by Mishary Rashid Alafasy"></audio><span class="ayah-recitation__error" data-audio-error role="status" hidden>' +
++          'Recitation unavailable. Check your connection or reload the page to try again.</span></div>';
++      },
++      credit: function (verses) {
++        return verses.some(function (v) { return v.audio_url; })
++          ? '<p class="ayah-credit">Recitation: Mishary Rashid Alafasy · <a href="https://alquran.cloud/cdn">Al Quran Cloud</a></p>' : '';
++      }
++    };
++  };
++})(window.TT);
+diff --git a/frontend/test_recitation.js b/frontend/test_recitation.js
+new file mode 100644
+index 0000000..f858b97
+--- /dev/null
++++ b/frontend/test_recitation.js
+@@ -0,0 +1,56 @@
++/* Run with node --test frontend/test_recitation.js (no npm dependencies). */
++const {test} = require('node:test');
++const assert = require('node:assert/strict');
++const fs = require('node:fs');
++const vm = require('node:vm');
++const path = require('node:path');
++
++function fixture() {
++  const listeners = {}, windowListeners = {};
++  function audio() {
++    const error = {hidden: true};
++    return {error, pauses: 0, matches: () => true,
++      pause() { this.pauses++; }, parentElement: {querySelector: () => error}};
++  }
++  const a = audio(), b = audio();
++  const container = {querySelectorAll: () => [a, b],
++    addEventListener: (name, fn, capture) => { assert.equal(capture, true); listeners[name] = fn; }};
++  const window = {TT: {esc: s => String(s).replace(/"/g, '&quot;')},
++    addEventListener: (name, fn) => { windowListeners[name] = fn; }};
++  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'static/frontend/recitation.js'), 'utf8'), {window});
++  return {a, b, listeners, windowListeners, player: window.TT.recitation(container)};
++}
++
++test('native controls use the supplied verse URL, with no autoplay', () => {
++  const {player} = fixture();
++  const verse = {verse_key: '2:255', audio_url: 'https://example.test/262.mp3'};
++  const html = player.markup(verse);
++  assert.match(html, /controls preload="none"/);
++  assert.match(html, /src="https:\/\/example.test\/262.mp3"/);
++  assert.match(html, /Recitation of ayah 2:255/);
++  assert.doesNotMatch(html, /autoplay/);
++  assert.equal(player.markup({verse_key: '2:255'}), '');
++  assert.match(player.credit([verse]), /Al Quran Cloud/);
++  assert.equal(player.credit([]), '');
++});
++
++test('starting a second verse pauses the first, and cleanup pauses all', () => {
++  const {a, b, listeners, player, windowListeners} = fixture();
++  listeners.play({target: b});
++  assert.equal(a.pauses, 1);
++  assert.equal(b.pauses, 0);
++  player.stop();
++  assert.equal(a.pauses, 2);
++  assert.equal(b.pauses, 1);
++  windowListeners.pagehide();
++  assert.equal(a.pauses, 3);
++  assert.equal(b.pauses, 2);
++});
++
++test('media failure reports an error and playback clears it', () => {
++  const {a, listeners} = fixture();
++  listeners.error({target: a});
++  assert.equal(a.error.hidden, false);
++  listeners.play({target: a});
++  assert.equal(a.error.hidden, true);
++});

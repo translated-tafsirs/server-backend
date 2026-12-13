@@ -255,6 +255,18 @@ All API paths are under `/api/v1/`. The full schema is at `/api/v1/openapi.json`
 | GET | `/quran/surahs/{number}/ayahs` | none | Ayahs of a surah (Arabic text) |
 | GET | `/quran/ayah/{surah}/{ayah}` | none | One ayah |
 
+### Ayah recitation
+
+Both the local Quran ayah endpoints and the Content API verse endpoints include an
+`audio_url` for each valid ayah. The URL points to an individual recorded verse
+by Mishary Rashid Alafasy (128 kbps, Murattal) on the
+[Al Quran Cloud audio CDN](https://alquran.cloud/cdn). The reader uses native
+HTML audio controls with `preload="none"`; only one ayah plays at a time.
+The audio is streamed from the CDN, not synthesized or proxied by Django.
+No new API keys, Python packages or database migrations are needed. An internet
+connection and CDN availability are required; review the provider's terms before
+public deployment. Test the player on `read.html?s=1&a=1` with imported data.
+
 ### Tafsir
 
 | Method | Path | Auth | Description |
