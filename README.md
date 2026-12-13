@@ -366,6 +366,10 @@ The website started as the static design from the `translated-tafsirs/ui` reposi
   - It handles `#` headings, `-` and `1.` lists, `>` quotes, `**bold**` and `*italic*`.
   - `[[note text]]` becomes a numbered footnote, listed under the passage and linked both ways. A note that runs over several lines keeps them as its own paragraphs.
 - **The scholar's Arabic** is formatted from QUL's original HTML, which is saved at import and sent as `source_html` with each entry and translation. `TT.arabic()` keeps only safe tags: paragraphs, headings, bold, line breaks, and Quran quotes in the Quran font. Every attribute is dropped. `[[…]]` becomes numbered footnotes, even when a note runs over several paragraphs. Without HTML it falls back to the stored text.
+- **Fonts** are served from `frontend/static/frontend/fonts/` (all SIL Open Font License, from Google Fonts), declared in `fonts.css`:
+  - **Scheherazade New** for the ayat and for Quran quotes inside passages (`--font-quran`): it has every Quranic mark and places the pause marks correctly. **Amiri** stays for the scholar's commentary.
+  - **Noto Serif SC / JP** come complete, in slices: a browser downloads only the slices for the characters a page shows.
+  - The Arabic faces are declared last, with the space in their range, because Quranic pause marks are written on a space; a space from a Latin file can't carry a mark from an Arabic file.
 - **Releases.** Readers only see a passage once a maintainer approves it, or releases its whole translation (one tafsir in one language) on `releases.html`, a tab on the review queue for maintainers. Staff can do the same in the admin under **Reviews › Translation releases** (actions "Release to readers" and "Withdraw from readers"). Releasing doesn't mark anything reviewed: unchecked passages still say "Not reviewed yet". Withdrawing hides all but the approved passages.
 - **Blank passages** (the scholar wrote nothing on those ayahs) are listed on the surah page, and the pager stops on them. The reader shows the ayahs with a note that there is no commentary to translate.
 

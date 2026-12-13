@@ -133,7 +133,7 @@ window.TT = window.TT || {};
         var n = i + 1;
         /* a note's lines are its own paragraphs, like the passage's */
         var lines = note.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
-        var back = ' <a class="fn-back" href="#' + pre + 'ref-' + n + '" aria-label="Back to the text">↩</a>';
+        var back = ' <a class="fn-back" href="#' + pre + 'ref-' + n + '" aria-label="Back to the text">↑</a>';
         return '<li id="' + pre + n + '">' + (lines.length > 1
           ? lines.map(function (x, j) { return '<p>' + inline(x) + (j === lines.length - 1 ? back : '') + '</p>'; }).join('')
           : inline(note) + back) + '</li>';
@@ -212,7 +212,7 @@ window.TT = window.TT || {};
     for (var k = 0; k < 3; k++) safe = safe.replace(/<(p|h3|h4|li|blockquote)>\s*<\/\1>/g, '');
     if (notes.length) {
       safe += '<ol class="footnotes" aria-label="الحواشي">' + notes.map(function (parts, i) {
-        var n = i + 1, back = ' <a class="fn-back" href="#' + pre + 'ref-' + n + '" aria-label="العودة إلى النص">↩</a>';
+        var n = i + 1, back = ' <a class="fn-back" href="#' + pre + 'ref-' + n + '" aria-label="العودة إلى النص">↑</a>';
         if (!parts.length) parts = [''];
         return '<li id="' + pre + n + '">' + (parts.length === 1 ? parts[0] + back
           : parts.map(function (x, j) { return '<p>' + x + (j === parts.length - 1 ? back : '') + '</p>'; }).join('')) + '</li>';

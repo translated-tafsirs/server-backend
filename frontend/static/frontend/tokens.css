@@ -38,7 +38,7 @@
   /* type families */
   --font-display: 'Literata', Georgia, serif;
   --font-ui: 'IBM Plex Sans', system-ui, sans-serif;
-  --font-quran: 'Amiri Quran', 'Amiri', serif;
+  --font-quran: 'Scheherazade New', 'Amiri Quran', serif; /* every Quranic mark, placed correctly */
   --font-arabic-serif: 'Amiri', serif;
   --font-arabic-ui: 'Noto Sans Arabic', sans-serif;
   --font-sc: 'Noto Serif SC', serif;
