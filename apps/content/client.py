@@ -19,7 +19,13 @@ TOKEN_CACHE_KEY = "qf:token"
 SCOPE_CACHE_KEY = "qf:scope"
 
 LEGACY_SCOPE = "content"
-GRANULAR_SCOPE = "content.quran.read content.translations.read"
+# Audio (recitation files, word timings, reciters) needs content.audio.read.
+GRANULAR_SCOPE = (
+    "content.quran.read content.translations.read content.audio.read"
+)
+# For a client not approved for audio: text still works, the player falls
+# back to the audio CDN without word timings.
+TEXT_ONLY_SCOPE = "content.quran.read content.translations.read"
 
 
 class ContentAPIError(Exception):
@@ -51,7 +57,7 @@ def _scopes_to_try() -> list[str]:
     if remembered:
         return [remembered]
     # Older credentials hold "content"; newer ones hold granular scopes.
-    return [LEGACY_SCOPE, GRANULAR_SCOPE]
+    return [LEGACY_SCOPE, GRANULAR_SCOPE, TEXT_ONLY_SCOPE]
 
 
 def get_token() -> str:

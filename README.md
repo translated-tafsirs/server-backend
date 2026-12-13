@@ -194,7 +194,7 @@ Settings are read from environment variables, loaded from `.env` at the reposito
 | `QF_CLIENT_SECRET` | for ayah text | empty | Quran Foundation Content API client secret. Server-side only |
 | `QF_AUTH_URL` | no | `https://oauth2.quran.foundation` | Token host. Use the pre-production host if your client is pre-production |
 | `QF_API_URL` | no | `https://apis.quran.foundation` | Content API host |
-| `QF_CONTENT_SCOPE` | no | empty | Empty tries `content`, then the granular scopes `content.quran.read content.translations.read` |
+| `QF_CONTENT_SCOPE` | no | empty | Empty tries `content`, then the granular scopes `content.quran.read content.translations.read content.audio.read`, then the same without audio. If you set it, include `content.audio.read`, or recitations get no word timings |
 | `QF_CACHE_SECONDS` | no | `86400` | How long Content API responses and resource lists are cached |
 
 `ALLOWED_HOSTS` is a comma-separated list of extra hosts. `localhost` and `127.0.0.1` are always allowed.
@@ -266,10 +266,10 @@ The reader has one player above the ayat of a passage (`frontend/static/frontend
 
 The audio is streamed by the browser (not proxied by Django). Word timings belong to one recording, so a file and its timings always come from the same source. `apps/quran/recitation.py`, for the default reciter (Mishary Rashid Alafasy, `QF_RECITATION_ID`, default 7):
 - With QUL's ayah-by-ayah export installed (`apps/quran/data/alafasy_recitation.json`, or the path in `QUL_RECITATION_JSON`; git-ignored, review QUL's licence before redistributing), each ayah uses QUL's file and word timings. Check an export with `python apps/quran/recitation.py path/to/export.json`.
-- Otherwise **Quran Foundation**: `GET /recitations/{id}/by_chapter/{surah}?fields=segments` gives each ayah's file (on `QF_AUDIO_BASE`, default `https://verses.quran.com/`) and its word timings, cached per surah.
+- Otherwise **Quran Foundation**: `GET /recitations/{id}/by_chapter/{surah}?fields=segments` gives each ayah's file (on `QF_AUDIO_BASE`, default `https://verses.quran.foundation/`) and its word timings, cached per surah. The Quran Foundation client needs the `content.audio.read` scope for this (or the older all-content `content` scope); without it the server falls back to text-only scopes and the CDN below.
 - If Quran Foundation isn't configured or refuses, the [Al Quran Cloud audio CDN](https://alquran.cloud/cdn) (128 kbps), with no word timings.
 
-Other reciters come only from Quran Foundation; if one isn't available, the default plays and the player says so. If your Quran Foundation client uses granular scopes, it may need an audio scope in `QF_CONTENT_SCOPE` for recitations. Check what the player gets with `python manage.py check_recitation <surah> [--reciter <id>]`: it lists the reciters, the files and timings Quran Foundation returns, and what the player is served.
+Other reciters come only from Quran Foundation; if one isn't available, the default plays and the player says so. Check what the player gets with `python manage.py check_recitation <surah> [--reciter <id>]`: it lists the reciters, the files and timings Quran Foundation returns, and what the player is served.
 
 The seek bar needs each file's length, so when a passage opens the browser reads each file's header (not the audio). Verse responses (`/quran/…/ayahs`, `/content/…/verses`) don't carry audio.
 

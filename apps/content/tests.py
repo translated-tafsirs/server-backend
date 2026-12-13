@@ -100,6 +100,24 @@ class ClientTests(TestCase):
 
         scopes = [c.kwargs["data"]["scope"] for c in requests.post.call_args_list]
         self.assertEqual(scopes, ["content", client.GRANULAR_SCOPE])
+        self.assertIn("content.audio.read", client.GRANULAR_SCOPE.split())
+
+    @patch("apps.content.client.requests")
+    def test_falls_back_to_text_scopes_without_audio(self, requests):
+        requests.post.side_effect = [
+            response(400, text='{"error":"invalid_scope"}'),
+            response(400, text='{"error":"invalid_scope"}'),
+            TOKEN,
+        ]
+        requests.get.return_value = response(body={})
+
+        client.get("/chapters")
+
+        scopes = [c.kwargs["data"]["scope"] for c in requests.post.call_args_list]
+        self.assertEqual(
+            scopes, ["content", client.GRANULAR_SCOPE, client.TEXT_ONLY_SCOPE]
+        )
+        self.assertEqual(cache.get(client.SCOPE_CACHE_KEY), client.TEXT_ONLY_SCOPE)
 
     @patch("apps.content.client.requests")
     def test_retries_once_with_new_token_on_401(self, requests):
