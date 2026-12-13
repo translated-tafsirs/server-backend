@@ -11,7 +11,7 @@
   };
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* Calls next() every `ms` while `root` is on screen. Waits while the pointer is over it,
+  /* Calls next() every `ms` (a number, or a function giving the next wait) while `root` is on screen. Waits while the pointer is over it,
      while it has keyboard focus, or while the browser tab is hidden. hold() is for a
      visitor's own click: the loop waits 10 seconds, then carries on from their choice.
      Off for reduced motion. */
@@ -23,15 +23,16 @@
         !!root.querySelector(':focus-visible');
     };
     var wait = function (d) { clearTimeout(timer); timer = setTimeout(tick, d); };
-    var tick = function () { if (paused()) return wait(500); next(); wait(ms); };
+    var gap = function () { return typeof ms === 'function' ? ms() : ms; };
+    var tick = function () { if (paused()) return wait(500); next(); wait(gap()); };
     root.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') over = true; });
     root.addEventListener('pointerleave', function () { over = false; });
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; }, { threshold: 0.3 }).observe(root);
     }
     return {
-      start: function () { if (!started) { started = true; wait(ms); } },
-      hold: function () { heldUntil = Date.now() + 10000; wait(ms); }
+      start: function () { if (!started) { started = true; wait(gap()); } },
+      hold: function () { heldUntil = Date.now() + 10000; wait(gap()); }
     };
   };
   /* The scrolling languages strip, from the site's language list. The list is repeated
@@ -54,8 +55,20 @@
     /* Tabs come from /api/v1/languages and the ayah translation from the Content API
        (through the server). The built-in samples above are used if either is unavailable. */
     var tablist = demo.querySelector('[role=tablist]'), timer, live = {}, langs = {};
-    /* Each language shows "Translating", then "Draft ready", then the next one. */
-    var demoLoop = loop(demo, (reduce ? 0 : 2400) + 4600, function () {
+    /* The ayah's length differs by language. The ayah box keeps the tallest height seen so far
+       (starting from the built-in samples), so the page below doesn't jump. */
+    var ayahBox = demo.querySelector('.demo__ayah'), tr0 = demo.querySelector('.demo__translation');
+    var keepAyah = function () { ayahBox.style.minHeight = Math.max(parseFloat(ayahBox.style.minHeight) || 0, ayahBox.offsetHeight) + 'px'; };
+    var measureAyah = function () {
+      var was = tr0.textContent; ayahBox.style.minHeight = '';
+      Object.keys(data).concat(Object.keys(live)).forEach(function (k) { tr0.textContent = (live[k] || data[k]).ayah; keepAyah(); });
+      tr0.textContent = was; keepAyah();
+    };
+    var ayahWidth = innerWidth;
+    window.addEventListener('resize', function () { if (innerWidth !== ayahWidth) { ayahWidth = innerWidth; measureAyah(); } });
+    /* Each language shows "Translating" (2.4 s), then "Draft ready" fades in (0.7 s) and
+       stays half a second before the next language. */
+    var demoLoop = loop(demo, 2400 + 700 + 500, function () {
       var tabs = tablist.querySelectorAll('[role=tab]'), sel = tablist.querySelector('[aria-selected=true]');
       var i = Array.prototype.indexOf.call(tabs, sel);
       if (tabs.length) show(tabs[(i + 1) % tabs.length].dataset.lang);
@@ -71,12 +84,13 @@
       demo.dataset.stage = 'translating';
       clearTimeout(timer);
       timer = setTimeout(function () { demo.dataset.stage = 'ready'; }, reduce ? 0 : 2400);
+      keepAyah();
       if (!live[code] && window.TT && TT.api) {
         TT.api.get('/content/chapters/1/verses', { language: code, from_ayah: 2, to_ayah: 2 }).then(function (c) {
           var v = c.verses[0]; if (!v || !v.translation) return;
           live[code] = { name: L.name, ayah: v.translation, credit: c.translation ? c.translation.name : '' };
           var sel = tablist.querySelector('[aria-selected=true]');
-          if (sel && sel.dataset.lang === code) { tr.textContent = live[code].ayah; demo.querySelector('.demo__credit').textContent = live[code].credit ? 'Ayah translation: ' + live[code].credit + ' · Quran Foundation' : ''; }
+          if (sel && sel.dataset.lang === code) { tr.textContent = live[code].ayah; keepAyah(); demo.querySelector('.demo__credit').textContent = live[code].credit ? 'Ayah translation: ' + live[code].credit + ' · Quran Foundation' : ''; }
         }).catch(function () {});
       }
     };
@@ -89,6 +103,8 @@
           if (n) { var next = tabs[(i + n + tabs.length) % tabs.length]; next.focus(); show(next.dataset.lang); demoLoop.hold(); e.preventDefault(); }
         });
       });
+      measureAyah();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureAyah);
       if (tabs.length) show(tabs[0].dataset.lang);
       demoLoop.start();
     };
@@ -103,16 +119,70 @@
       }).catch(function () {}).then(wire);
     } else wire();
   }
-  /* The checking steps: a vertical tab list that moves 1 to 4 and back to 1. */
+  /* The checking steps: a vertical tab list that moves 1 to 4 and back to 1. Each panel plays
+     its animation (data-anim, in ms) and the loop moves on half a second after it ends. */
   var steps = document.querySelectorAll('.step');
   var visuals = document.querySelectorAll('.visual');
-  var current = 0;
+  var current = 0, timers = [];
+  var later = function (f, ms) { timers.push(setTimeout(f, ms)); };
+  var stopFix = function () { timers.forEach(clearTimeout); timers = []; };
+  /* Step 3: strike the removed words, type the new ones, then mark the changed ones. */
+  var playFix = function (v) {
+    var rem = v.querySelector('.rem'), add = v.querySelector('.add'), chg = v.querySelector('.chg');
+    if (!rem || !add || !chg) return;
+    var text = add.dataset.text || (add.dataset.text = add.textContent), n = 0;
+    var row = v.querySelector('.diffrow');
+    stopFix();
+    /* Keep the finished sentence's height while the words are typed in. */
+    row.style.minHeight = ''; row.style.minHeight = row.offsetHeight + 'px';
+    [rem, add, chg].forEach(function (x) { x.classList.remove('on'); });
+    add.textContent = '';
+    var type = function () {
+      add.textContent = text.slice(0, ++n);
+      if (n < text.length) later(type, 28);
+      else later(function () { chg.classList.add('on'); }, 250);
+    };
+    later(function () { rem.classList.add('on'); }, 400);
+    later(function () { add.classList.add('on'); type(); }, 800);
+  };
+  var finishFix = function (v) {
+    var add = v.querySelector('.add');
+    stopFix();
+    if (add && add.dataset.text) add.textContent = add.dataset.text;
+    v.querySelectorAll('.diffrow span').forEach(function (x) { x.classList.add('on'); });
+  };
   var select = function (i) {
     current = i;
     steps.forEach(function (o, j) { o.setAttribute('aria-selected', String(i === j)); o.tabIndex = i === j ? 0 : -1; });
-    visuals.forEach(function (v, j) { v.classList.toggle('is-on', i === j); });
+    visuals.forEach(function (v, j) {
+      v.classList.toggle('is-on', i === j);
+      v.classList.remove('play');
+      if (v.querySelector('.diffrow')) finishFix(v);
+      if (i === j && !reduce) {
+        void v.offsetWidth; /* restart the CSS animations */
+        v.classList.add('play');
+        if (v.querySelector('.diffrow')) playFix(v);
+      }
+    });
   };
-  var stepLoop = loop(document.querySelector('.steps-card'), 5000, function () { select((current + 1) % steps.length); });
+  /* The open step shows its text, so the list's height changes with the step. Keep it at the
+     tallest so the page below doesn't jump; measured again when the width changes. */
+  var list = document.querySelector('.steps');
+  var keepHeight = function () {
+    if (!list) return;
+    list.style.minHeight = '';
+    var tallest = 0;
+    steps.forEach(function (o, j) {
+      steps.forEach(function (x, k) { x.setAttribute('aria-selected', String(j === k)); });
+      tallest = Math.max(tallest, list.offsetHeight);
+    });
+    steps.forEach(function (x, k) { x.setAttribute('aria-selected', String(current === k)); });
+    list.style.minHeight = tallest + 'px';
+  };
+  var lastWidth = 0;
+  window.addEventListener('resize', function () { if (innerWidth !== lastWidth) { lastWidth = innerWidth; keepHeight(); } });
+  var stepGap = function () { return (+(visuals[current] && visuals[current].dataset.anim) || 0) + 500; };
+  var stepLoop = loop(document.querySelector('.steps-card'), stepGap, function () { select((current + 1) % steps.length); });
   steps.forEach(function (s, i) {
     s.addEventListener('click', function () { select(i); stepLoop.hold(); });
     s.addEventListener('keydown', function (e) {
@@ -122,5 +192,16 @@
       select(j); steps[j].focus(); stepLoop.hold(); e.preventDefault();
     });
   });
-  if (steps.length) stepLoop.start();
+  if (steps.length) {
+    lastWidth = innerWidth; keepHeight();
+    /* Play the first step when the section first comes into view. */
+    var card = document.querySelector('.steps-card');
+    if (card && 'IntersectionObserver' in window) {
+      var first = new IntersectionObserver(function (es) {
+        if (es[es.length - 1].isIntersecting) { first.disconnect(); select(current); stepLoop.start(); }
+      }, { threshold: 0.3 });
+      first.observe(card);
+    } else stepLoop.start();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(keepHeight);
+  }
 })();

@@ -32,11 +32,10 @@
       <div class="demo__divider" role="presentation"></div>
       <div class="panel" role="status">
         <p class="panel__title"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-book"/></svg><span>Ibn Kathir's commentary, in <span class="js-name">Hausa</span></span></p>
-        <p class="panel__status when-translating"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>Translating from the Arabic</p>
-        <div class="lines when-translating" aria-hidden="true"><i style="width:96%"></i><i style="width:90%"></i><i style="width:94%"></i><i style="width:67%"></i><i style="width:44%"></i></div>
-        <p class="panel__note when-translating">Ayahs inside the commentary will use published translations, never AI.</p>
-        <p class="panel__status when-ready"><svg class="icon icon--alert" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-alert"/></svg>Draft ready · not reviewed yet</p>
-        <p class="panel__note when-ready">Waiting for a <span class="js-name">Hausa</span> reviewer. Example layout, not real commentary.</p>
+        <div class="panel__states">
+          <div class="panel__state when-translating"><p class="panel__status"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>Translating from the Arabic</p><div class="lines" aria-hidden="true"><i style="width:96%"></i><i style="width:90%"></i><i style="width:94%"></i><i style="width:67%"></i><i style="width:44%"></i></div><p class="panel__note">Ayahs inside the commentary will use published translations, never AI.</p></div>
+          <div class="panel__state when-ready"><p class="panel__status"><svg class="icon icon--alert" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-alert"/></svg>Draft ready · not reviewed yet</p><p class="panel__note">Waiting for a <span class="js-name">Hausa</span> reviewer. Example layout, not real commentary.</p></div>
+        </div>
       </div>
     </div>
   </div>
@@ -53,10 +52,10 @@
       <button class="step" role="tab" type="button" id="step-4" aria-controls="step-panel-4" aria-selected="false" tabindex="-1"><span class="step__num">4</span><span><span class="step__title">Published with a tick</span><span class="step__body">A maintainer approves the check and merges any fixes. Only now does the passage show “Reviewed”. Anything not approved stays in review and is not shown as published.</span></span></button>
     </div>
     <div class="stage">
-      <div class="visual is-on" role="tabpanel" id="step-panel-1" aria-labelledby="step-1"><span class="chip-label">Original · never changed by AI</span><p class="visual__arabic" lang="ar" dir="rtl">والرب هو : المالك المتصرف ، ويطلق في اللغة على السيد ، وعلى المتصرف للإصلاح</p><p class="visual__cap">Tafsir Ibn Kathir · QUL</p></div>
-      <div class="visual" role="tabpanel" id="step-panel-2" aria-labelledby="step-2"><p class="visual__h">Hausa draft, made by AI</p><div class="stack"><i style="width:100%"></i><i style="width:92%"></i><i style="width:97%"></i><i style="width:60%"></i></div><span class="tag"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-alert"/></svg>Not reviewed yet</span></div>
-      <div class="visual" role="tabpanel" id="step-panel-3" aria-labelledby="step-3"><p class="visual__h">A reviewer's fix</p><div class="diffrow"><span>Ar-Rabb is the</span><span class="rem">owner who has</span><span class="add">Master, the one who sets things right, with</span><span class="chg">full authority</span></div><p class="legend"><span class="a">Added</span><span class="r">Removed</span><span class="c">Changed</span></p></div>
-      <div class="visual" role="tabpanel" id="step-panel-4" aria-labelledby="step-4"><div class="reviewed"><span class="ring"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg></span><p><strong>Reviewed</strong><span>Checked line by line by a Hausa reviewer</span></p></div><p class="visual__cap">If nobody has checked a passage yet, it shows an exclamation mark instead.</p></div>
+      <div class="visual is-on" role="tabpanel" id="step-panel-1" data-anim="1600" aria-labelledby="step-1"><span class="chip-label">Original · never changed by AI</span><p class="visual__arabic" lang="ar" dir="rtl">والرب هو : المالك المتصرف ، ويطلق في اللغة على السيد ، وعلى المتصرف للإصلاح</p><p class="visual__cap">Tafsir Ibn Kathir · QUL</p></div>
+      <div class="visual" role="tabpanel" id="step-panel-2" data-anim="1300" aria-labelledby="step-2"><p class="visual__h">Hausa draft, made by AI</p><div class="stack"><i style="width:100%"></i><i style="width:92%"></i><i style="width:97%"></i><i style="width:60%"></i></div><span class="tag"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><use href="#i-circle-alert"/></svg>Not reviewed yet</span></div>
+      <div class="visual" role="tabpanel" id="step-panel-3" data-anim="2600" aria-labelledby="step-3"><p class="visual__h">A reviewer's fix</p><p class="diffrow">Ar-Rabb is the <span class="rem">owner who has</span> <span class="add">Master, the one who sets things right, with</span> <span class="chg">full authority</span></p><p class="legend"><span class="a">Added</span><span class="r">Removed</span><span class="c">Changed</span></p></div>
+      <div class="visual" role="tabpanel" id="step-panel-4" data-anim="1200" aria-labelledby="step-4"><div class="reviewed"><span class="ring"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path class="ring__tick" d="M20 6 9 17l-5-5"/></svg></span><p><strong>Reviewed</strong><span>Checked line by line by a Hausa reviewer</span></p></div><p class="visual__cap">If nobody has checked a passage yet, it shows an exclamation mark instead.</p></div>
     </div>
   </div>
 </section>

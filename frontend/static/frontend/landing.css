@@ -58,7 +58,14 @@
 .lines i { display: block; height: 10px; border-radius: 5px; background: var(--border-default); }
 .panel__note { font: 400 13px/20px var(--font-ui); color: var(--text-muted); }
 .panel .icon--alert { stroke: var(--status-unreviewed); }
-.demo[data-stage="ready"] .when-translating, .demo[data-stage="translating"] .when-ready { display: none; }
+/* Both stages share one grid cell, so the panel keeps the taller stage's height and the
+   page below doesn't jump when the demo changes stage. */
+.panel__states { display: grid; }
+.panel__state { grid-area: 1 / 1; display: flex; flex-direction: column; gap: 16px; }
+.demo[data-stage="ready"] .when-translating, .demo[data-stage="translating"] .when-ready { visibility: hidden; }
+.demo[data-stage="ready"] .when-ready > * { animation: rise .45s cubic-bezier(.23,1,.32,1) both; }
+.demo[data-stage="ready"] .when-ready > :nth-child(2) { animation-delay: .25s; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 
 /* How checking works */
 .steps-card { width: 1120px; max-width: 100%; display: flex; gap: 56px; padding: 48px; background: var(--bg-raised); border: 1.5px solid var(--border-default); border-radius: 24px; color: var(--text-primary); }
@@ -69,10 +76,28 @@
 .step__title { font: 600 20px/28px var(--font-display); color: var(--text-primary); padding-top: 5px; display: block; }
 .step__body { display: none; font: 400 14px/22px var(--font-ui); color: var(--text-muted); margin-top: 4px; }
 .step[aria-selected="true"] .step__body { display: block; }
-.stage { width: 540px; flex: none; height: 380px; display: flex; flex-direction: column; justify-content: center; align-items: center; background: var(--bg-muted); border-radius: 16px; }
-.visual { display: none; width: 496px; flex-direction: column; gap: 14px; padding: 26px 28px; height: 234px; background: var(--bg-raised); border: 1px solid var(--border-default); border-radius: 14px; }
-.visual.is-on { display: flex; animation: visual-in .4s cubic-bezier(.23,1,.32,1); }
+/* The panels share one grid cell, so the stage keeps the tallest panel's height. */
+.stage { width: 540px; flex: none; height: 380px; display: grid; place-items: center; background: var(--bg-muted); border-radius: 16px; }
+.visual { grid-area: 1 / 1; visibility: hidden; display: flex; width: 496px; flex-direction: column; justify-content: center; gap: 14px; padding: 26px 28px; height: 234px; background: var(--bg-raised); border: 1px solid var(--border-default); border-radius: 14px; }
+.visual.is-on { visibility: visible; animation: visual-in .4s cubic-bezier(.23,1,.32,1); }
 @keyframes visual-in { from { opacity: 0; transform: translateY(6px); } }
+/* Each panel's animation runs while it has .play (landing.js adds it and moves on half a second
+   after data-anim). Without .play, or with reduced motion, panels show their finished state. */
+.visual.play .chip-label { animation: fade .3s ease both; }
+.visual.play .visual__arabic { animation: write-rtl 1.2s .2s ease-out both; }
+.visual.play .visual__cap { animation: fade .3s 1.3s ease both; }
+.visual.play .stack i { transform-origin: left; animation: grow .45s ease-out both; }
+.visual.play .stack i:nth-child(2) { animation-delay: .15s; } .visual.play .stack i:nth-child(3) { animation-delay: .3s; } .visual.play .stack i:nth-child(4) { animation-delay: .45s; }
+.visual.play .tag { animation: fade .3s .9s ease both; }
+.visual.play .ring { animation: pop .4s cubic-bezier(.23,1,.32,1) both; }
+.visual.play .ring__tick { stroke-dasharray: 24; animation: draw .45s .3s ease-out both; }
+.visual.play .reviewed p, .visual.play .reviewed + .visual__cap { animation: fade .35s .55s ease both; }
+.visual.play .reviewed + .visual__cap { animation-delay: .85s; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes write-rtl { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } }
+@keyframes draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
 .chip-label { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; background: var(--bg-muted); border-radius: 999px; font: 400 13px/20px var(--font-ui); color: var(--text-muted); }
 .visual__arabic { font: 400 22px/42px var(--font-arabic-serif); direction: rtl; text-align: right; color: var(--text-primary); max-height: 84px; overflow: hidden; }
 .visual__cap { font: 400 13px/20px var(--font-ui); color: var(--text-muted); }
@@ -81,16 +106,20 @@
 .stack i { display: block; height: 10px; border-radius: 5px; background: var(--border-input); }
 .tag { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--bg-muted); border-radius: 8px; font: 400 13px/20px var(--font-ui); color: var(--text-primary); }
 .tag .icon { width: 16px; height: 16px; stroke: var(--status-unreviewed); }
-.diffrow { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; height: 112px; font: italic 400 16px/26px var(--font-display); }
-.diffrow span { padding: 3px 8px; border-radius: 6px; color: var(--text-primary); }
+/* Step 3: one sentence with the reviewer's changes marked inside it. While .play runs, the
+   removed words are struck out, the new words typed in, then the changed words marked. */
+.diffrow { font: italic 400 17px/30px var(--font-display); color: var(--text-primary); }
+.diffrow span { padding: 2px 5px; border-radius: 5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-color .3s ease, color .3s ease, text-decoration-color .3s ease; }
+.diffrow .add:empty { display: none; }
+.visual.play .diffrow span:not(.on) { background: transparent; color: var(--text-primary); text-decoration-color: transparent; }
 .diffrow .rem { background: var(--diff-removed-bg); color: var(--diff-removed-fg); text-decoration: line-through; }
 .diffrow .add { background: var(--diff-added-bg); color: var(--diff-added-fg); }
 .diffrow .chg { background: var(--diff-changed-bg); color: var(--diff-changed-fg); }
-.legend { display: flex; gap: 14px; font: 400 13px/20px var(--font-ui); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 400 13px/20px var(--font-ui); }
 .legend .a { color: var(--diff-added-fg); } .legend .r { color: var(--diff-removed-fg); } .legend .c { color: var(--diff-changed-fg); }
 .reviewed { display: flex; align-items: center; gap: 16px; }
-.ring { width: 64px; height: 64px; border: 2px solid var(--status-reviewed); border-radius: 50%; display: grid; place-items: center; color: var(--status-reviewed); }
-.ring .icon { width: 30px; height: 30px; stroke-width: 1.75; }
+.reviewed span.ring { flex: none; width: 64px; height: 64px; border: 2px solid var(--status-reviewed); border-radius: 50%; display: grid; place-items: center; color: var(--status-reviewed); }
+.ring .icon { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .reviewed strong { display: block; font: 600 18px/26px var(--font-display); color: var(--text-primary); }
 .reviewed span { font: 400 14px/22px var(--font-ui); color: var(--text-muted); }
 
@@ -136,7 +165,7 @@
 .fix__row--rem { background: var(--diff-removed-bg); color: var(--diff-removed-fg); }
 .fix__row--add { background: var(--diff-added-bg); color: var(--diff-added-fg); }
 
-@media (prefers-reduced-motion: reduce) { .track, .dots i, .visual.is-on { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .track, .dots i, .visual.is-on, .visual.play *, .demo .when-ready > * { animation: none !important; } }
 
 @media (max-width: 820px) {
   .hero { height: auto; min-height: 560px; padding: 72px var(--page-pad) 220px; gap: 32px; }
