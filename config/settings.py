@@ -203,6 +203,10 @@ QURAN_ID_REDIRECT_URI = os.getenv(
     "http://localhost:8000/auth/quran/callback/",
 )
 
+# TEMPORARY: "true" turns on /judge-login/, a username and password sign-in for
+# the judges (apps/accounts/judge.py). Off by default; remove after judging.
+JUDGE_LOGIN = os.getenv("JUDGE_LOGIN", "").lower() == "true"
+
 # Session security
 
 SESSION_COOKIE_HTTPONLY = True

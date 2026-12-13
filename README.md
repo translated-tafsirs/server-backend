@@ -150,6 +150,16 @@ Open:
 - <http://localhost:8000/api/v1/docs> to explore the API
 - <http://localhost:8000/admin/> for the admin site, including **Content › Languages**
 
+### Temporary: judge sign-in
+
+For judging only; remove it afterwards.
+
+1. In the Django admin, create an account for each judge (**Users → Add user**) with a strong password. Give it a reviewer profile and languages there, or maintainer rights, if the judge should see those parts.
+2. Set `JUDGE_LOGIN=true` on Railway. The page `/judge-login/` then accepts a username and password; it is linked from nowhere. Without the variable it is a 404.
+3. After 5 failed attempts for a username, or from one address, it waits 15 minutes. Quran ID accounts have no password and cannot sign in there.
+
+To remove it: unset `JUDGE_LOGIN`, deactivate the judges' accounts, and delete `apps/accounts/judge.py`, `apps/accounts/templates/accounts/judge_login.html`, `apps/accounts/test_judge_login.py`, the `judge-login/` line in `config/urls.py`, `JUDGE_LOGIN` in `config/settings.py` and this section.
+
 ### Deleting in the admin
 
 - **Translations.** Deleting a translation also deletes its revisions, reviewer reports and maintainer decisions. To remove a whole import, filter **Reviews › Translations** by language and tafsir, tick the box at the top, choose "Select all", then pick "Delete selected translations". The confirmation page lists how many of each kind of record will go.

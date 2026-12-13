@@ -21,10 +21,14 @@ from apps.accounts.views import (
     quran_callback,
 )
 from .api import api
+from apps.accounts.judge import judge_login
 
 urlpatterns = [
 
     path("admin/", admin.site.urls),
+
+    # TEMPORARY: password sign-in for the judges; only with JUDGE_LOGIN=true
+    path("judge-login/", judge_login, name="judge_login"),
 
     path(
         "auth/quran/login/",
