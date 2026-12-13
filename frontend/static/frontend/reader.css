@@ -8,6 +8,17 @@
 .ayah-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .ayah-row__arabic { font: 400 30px/58px var(--font-quran); direction: rtl; text-align: right; color: var(--text-primary); }
 .ayah-row__tr { font: italic 400 16px/26px var(--font-display); color: var(--text-muted); }
+/* Passage recitation (recitation.js): one bar, the current ayah highlighted, each number plays from there */
+.recite { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 4px 0 12px; }
+.recite__toggle { display: inline-flex; align-items: center; gap: 8px; }
+.recite__toggle .icon { width: 16px; height: 16px; fill: currentColor; stroke: currentColor; }
+.recite__status { font: 400 14px/22px var(--font-ui); color: var(--text-muted); }
+button.medallion { background: transparent; padding: 0; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+button.medallion:hover { border-color: var(--action-primary); color: var(--action-primary); }
+button.medallion:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.ayah-row.is-reciting .medallion { background: var(--action-primary); border-color: var(--action-primary); color: var(--text-inverse); }
+.ayah-row.is-reciting .ayah-row__arabic { color: var(--text-strong); }
+@media (prefers-reduced-motion: reduce) { button.medallion { transition: none; } }
 .ayah-recitation { display: flex; align-items: center; gap: 8px; }
 .ayah-recitation audio[hidden], .ayah-recitation__error[hidden] { display: none; }
 .ayah-recitation__toggle svg { width: 20px; height: 20px; }

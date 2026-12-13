@@ -18,6 +18,20 @@ class AyahSchema(Schema):
     number: int
     verse_key: str
     arabic_text: str
+
+
+class RecitationAyahSchema(Schema):
+    verse_key: str
+    url: str
+
+
+class RecitationSchema(Schema):
+    """Recorded audio for a run of ayahs, one file per ayah, in order."""
+
+    reciter: str
+    provider: str
+    provider_url: str
+    ayahs: list[RecitationAyahSchema]
     audio_url: str | None = None
     audio_segments: list[list[int]]
     audio_source: str | None = None

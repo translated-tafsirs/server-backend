@@ -209,10 +209,7 @@ class ApiTests(TestCase):
         body = r.json()
         self.assertEqual(body["translation"], {"id": 20, "name": "Saheeh International"})
         self.assertEqual([v["verse_key"] for v in body["verses"]], ["1:2", "1:3"])
-        self.assertEqual([v["audio_url"] for v in body["verses"]], [
-            "https://cdn.islamic.network/quran/audio/128/ar.alafasy/2.mp3",
-            "https://cdn.islamic.network/quran/audio/128/ar.alafasy/3.mp3",
-        ])
+        self.assertNotIn("audio_url", body["verses"][0])  # audio comes from /quran/.../recitation
 
     @patch("apps.quran.recitation.qul_index", return_value={"1:1": {
         "audio_url": "https://example.test/qul.mp3", "audio_segments": [[1, 0, 300]],
@@ -266,6 +263,7 @@ class FirstVerseTests(TestCase):
 
         body = r.json()
         self.assertEqual(body["verses"], [{"verse_key": "1:1", "number": 1, "text_uthmani": "arabic 1",
+                                           "translation": "Text 1 x"}])
                                            "translation": "Text 1 x",
                                            "audio_url": "https://cdn.islamic.network/quran/audio/128/ar.alafasy/1.mp3",
                                            "audio_segments": [], "audio_source": "alquran_cloud"}])
