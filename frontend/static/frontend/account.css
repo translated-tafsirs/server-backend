@@ -8,8 +8,8 @@
 .signin__lead { font: 400 14px/22px var(--font-ui); color: var(--text-muted); }
 .btn-quranid { display: flex; align-items: center; justify-content: center; gap: 8px; height: 59px; padding: 14px 20px; background: var(--bg-raised); border: 1.5px solid var(--border-default); border-radius: 8px; font: 400 16px/24px var(--font-ui); color: var(--text-primary); cursor: pointer; transition: background .16s, border-color .16s; }
 .btn-quranid:hover { background: var(--bg-muted); border-color: var(--border-hover); }
-.quranid-logo { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
-.quranid-logo b { color: #0f9d78; font-size: 26px; line-height: 1; }
+/* Quran Foundation's own logo, as they supply it (icons/quran-id.svg, trimmed to its drawing). */
+.quranid-logo { display: block; width: auto; height: 28px; }
 .shares { padding: 16px; background: var(--bg-muted); border-radius: 8px; display: flex; flex-direction: column; gap: 10px; }
 .shares p { font: 500 14px/22px var(--font-ui); }
 .shares ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
