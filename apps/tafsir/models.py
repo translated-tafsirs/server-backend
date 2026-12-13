@@ -59,6 +59,11 @@ class TafsirEntry(models.Model):
     def __str__(self):
         return f"{self.source.slug}:{self.group_key}"
 
+    @property
+    def source_html(self):
+        # QUL's original HTML, kept at import; the page formats it safely
+        return (self.metadata or {}).get("source_html", "")
+
 
 class TafsirEntryAyah(models.Model):
     entry = models.ForeignKey(
@@ -138,3 +143,11 @@ class TafsirSegment(models.Model):
 
     def __str__(self):
         return self.segment_id
+
+    @property
+    def source_html(self):
+        # the entry's original HTML, only when this segment is the whole entry;
+        # a part of an entry has no HTML of its own
+        if self.source_arabic != self.entry.source_arabic:
+            return ""
+        return self.entry.source_html

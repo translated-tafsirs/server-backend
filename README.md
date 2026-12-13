@@ -342,6 +342,7 @@ The website started as the static design from the `translated-tafsirs/ui` reposi
   - Every line is its own paragraph; the importer keeps one line break between paragraphs.
   - It handles `#` headings, `-` and `1.` lists, `>` quotes, `**bold**` and `*italic*`.
   - `[[note text]]` becomes a numbered footnote, listed under the passage and linked both ways.
+- **The scholar's Arabic** is formatted from QUL's original HTML, which is saved at import and sent as `source_html` with each entry and translation. `TT.arabic()` keeps only safe tags: paragraphs, headings, bold, line breaks, and Quran quotes in the Quran font. Every attribute is dropped. `[[…]]` becomes numbered footnotes. Without HTML it falls back to the stored text.
 - **Blank passages** (the scholar wrote nothing on those ayahs) are listed on the surah page, and the pager stops on them. The reader shows the ayahs with a note that there is no commentary to translate.
 
 | Page | Data |

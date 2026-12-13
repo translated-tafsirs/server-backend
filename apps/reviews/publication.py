@@ -95,4 +95,5 @@ def get_public_translation(translation_id):
         "has_pending_amendment": pending_amendment,
         "segment_order": translation.segment.segment_order,
         "source_arabic": translation.segment.source_arabic,
+        "source_html": translation.segment.source_html,
     }

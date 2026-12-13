@@ -129,3 +129,8 @@
   .lang-pick .icon { left: 50%; transform: translateX(-50%); }
   .lang-pick select { width: 44px; padding: 0; color: transparent; background-image: none; }
 }
+
+/* The scholar's Arabic (TT.arabic): Quran quotes in the Quran font, notes smaller */
+.prose .quran { font-family: var(--font-arabic-serif); color: var(--text-strong); }
+.prose[dir=rtl] .footnotes { font: 400 15px/28px var(--font-arabic-serif); text-align: right; }
+.prose[dir=rtl] h3, .prose[dir=rtl] h4 { font-family: var(--font-arabic-serif); }

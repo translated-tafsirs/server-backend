@@ -119,6 +119,50 @@ window.TT = window.TT || {};
     return html;
   };
 
+  /* The scholar's Arabic. TT.arabic(html, text, id) formats QUL's original HTML
+     safely, or falls back to the stored text (formatted like a translation).
+     - Kept: paragraphs, headings (as h3/h4), line breaks, bold, and Quran quotes
+       (QUL's qpc-hafs spans) as <span class="quran">. Every attribute is dropped.
+     - Unknown tags are unwrapped (their text stays); script, style and other
+       embedded content is removed with its content.
+     - [[note text]] becomes a numbered footnote, as in TT.markdown. */
+  var AR_KEEP = { P: 'p', H1: 'h3', H2: 'h3', H3: 'h3', H4: 'h4', H5: 'h4', H6: 'h4', BR: 'br', B: 'strong', STRONG: 'strong', BLOCKQUOTE: 'blockquote', UL: 'ul', OL: 'ol', LI: 'li' };
+  var AR_DROP = /^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|TEMPLATE|NOSCRIPT|SVG|MATH|IMG|VIDEO|AUDIO|LINK|META|FORM|INPUT|BUTTON|TEXTAREA|SELECT)$/;
+  TT.arabic = function (html, text, id) {
+    if (!html || typeof DOMParser === 'undefined') return TT.markdown(text, id || 'ar');
+    var doc = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
+
+    function walk(node) {
+      var out = '';
+      node.childNodes.forEach(function (n) {
+        if (n.nodeType === 3) { out += TT.esc(n.nodeValue.replace(/\s+/g, ' ')); return; }
+        if (n.nodeType !== 1 || AR_DROP.test(n.tagName)) return;
+        var inner = walk(n), tag = AR_KEEP[n.tagName];
+        if (tag === 'br') out += '<br>';
+        else if (tag) out += inner.trim() ? '<' + tag + '>' + inner.trim() + '</' + tag + '>' : '';
+        else if (n.tagName === 'SPAN' && /\bqpc-hafs\b/.test(n.className)) out += '<span class="quran">' + inner + '</span>';
+        else out += inner;
+      });
+      return out;
+    }
+    var safe = walk(doc.body).trim();
+    if (!/<(p|h3|h4|ul|ol|blockquote)>/.test(safe)) safe = safe ? '<p>' + safe + '</p>' : '';
+
+    /* footnotes: only within one block, so the markup stays balanced */
+    var notes = [], pre = 'fn-' + (id || 'ar') + '-';
+    safe = safe.replace(/\[\[((?:(?!<\/?(?:p|h3|h4|li|ul|ol|blockquote)>)[\s\S])+?)\]\]/g, function (_, note) {
+      notes.push(note.trim()); var n = notes.length;
+      return '<sup class="fn-ref"><a href="#' + pre + n + '" id="' + pre + 'ref-' + n + '" aria-label="حاشية ' + n + '">' + n + '</a></sup>';
+    });
+    if (notes.length) {
+      safe += '<ol class="footnotes" aria-label="الحواشي">' + notes.map(function (note, i) {
+        var n = i + 1;
+        return '<li id="' + pre + n + '">' + note + ' <a class="fn-back" href="#' + pre + 'ref-' + n + '" aria-label="العودة إلى النص">↩</a></li>';
+      }).join('') + '</ol>';
+    }
+    return safe;
+  };
+
   TT.param = function (name) { return new URLSearchParams(location.search).get(name); };
 
   /* Pages that need a signed-in user: send them to sign in, then back here. */

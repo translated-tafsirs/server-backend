@@ -131,6 +131,7 @@ def translation_details(
             "segment_id": translation.segment_id,
             "language": translation.language,
             "source_arabic": translation.source_arabic,
+            "source_html": record.segment.source_html,
             **describe_segment(record.segment),
 
             "latest_revision": serialize_revision(

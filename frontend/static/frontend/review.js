@@ -138,7 +138,7 @@
           .replace(/<span class="(?:add|chg)">(.*?)<\/span>/g, '<ins>$1</ins>')
           .replace(/<span class="rem">(.*?)<\/span>/g, '<del>$1</del>')
         : '<span>No fix proposed. ' + (latest.amendment_reason ? esc(latest.amendment_reason) : 'This is the version under review.') + '</span>';
-      $('[data-ar]').textContent = t.source_arabic;
+      $('[data-ar]').innerHTML = T.arabic(t.source_html, t.source_arabic, 'ar');
 
       var list = $('[data-reports]');
       list.innerHTML = data.reports.length ? data.reports.map(function (x) {
@@ -209,7 +209,7 @@
       t = x; var r = t.latest_revision;
       $('[data-meta]').textContent = [t.source_name, t.reference && ((t.surah_name ? t.surah_name + ' ' : '') + t.reference), langName(t.language), 'version ' + r.version, r.status === 'pending' ? 'not yet checked' : r.status === 'rejected' ? 'sent back' : r.status].filter(Boolean).join(' · ');
       $('[data-tr-label]').textContent = 'AI translation (' + langName(t.language) + ')';
-      $('[data-tr]').innerHTML = T.markdown(r.text, 'tr'); $('[data-ar]').textContent = t.source_arabic;
+      $('[data-tr]').innerHTML = T.markdown(r.text, 'tr'); $('[data-ar]').innerHTML = T.arabic(t.source_html, t.source_arabic, 'ar');
       $('[data-fix]').href = 'suggest-a-fix.html?t=' + encodeURIComponent(id) + '&back=' + encodeURIComponent('verify-passage.html?id=' + id);
     }).catch(function (e) { fail(col, e); });
 

@@ -20,6 +20,9 @@ class TafsirEntrySchema(Schema):
     source: TafsirSourceSchema
     group_key: str
     source_arabic: str
+    # QUL's original HTML: paragraphs, headings and Quran quotes, with
+    # [[footnotes]]; empty if not kept. Format it with TT.arabic() on the page.
+    source_html: str
     ayah_keys: list[str]
     created_at: datetime
     updated_at: datetime
