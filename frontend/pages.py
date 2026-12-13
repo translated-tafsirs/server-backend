@@ -14,6 +14,7 @@ PAGES = {
     'my-suggestions': {'title': 'My suggestions', 'nav': 'none', 'css': ['suggest'], 'js': ['sugglist']},
     'not-found': {'title': 'Page not found', 'nav': 'none', 'css': ['errors'], 'js': []},
     'raise-a-change': {'title': 'Raise a change', 'nav': 'review', 'css': ['reviewer', 'review'], 'js': ['review']},
+    'releases': {'title': 'Releases', 'nav': 'review', 'css': ['reviewer', 'review'], 'js': ['review']},
     'review-queue': {'title': 'Review queue', 'nav': 'review', 'css': ['reviewer', 'review'], 'js': ['review']},
     'reviewers-only': {'title': 'Reviewers only', 'nav': 'none', 'css': ['reviewer'], 'js': []},
     'session-expired': {'title': 'Session expired', 'nav': 'none', 'css': ['errors'], 'js': []},

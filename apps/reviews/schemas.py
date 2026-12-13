@@ -172,6 +172,36 @@ class PublicTranslationSchema(Schema):
     has_open_issues: bool
     has_pending_amendment: bool
 
+    # False only for reviewers and maintainers looking at a passage readers
+    # can't see yet (not released and not approved); readers never get those
+    public: bool
+
+
+# Releases: a maintainer shows one tafsir in one language to readers
+
+class ReleaseSchema(Schema):
+
+    source: str
+    source_name: str
+    language: str
+
+    passages: int
+    approved: int
+    open_reports: int
+
+    released: bool
+    changed_at: datetime | None = None
+    changed_by: str | None = None
+    note: str = ""
+
+
+class ReleaseInput(Schema):
+
+    source: str = Field(min_length=1, max_length=150)
+    language: str = Field(min_length=1, max_length=35)
+    released: bool
+    note: str = Field(default="", max_length=2000)
+
 
 # Paginated responses
 

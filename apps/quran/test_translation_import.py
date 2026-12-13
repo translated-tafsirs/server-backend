@@ -66,7 +66,12 @@ class TranslationImportTests(TestCase):
         self.assertEqual(revision.qa_report['source_html'], ENGLISH['1:3']['text'])
         self.assertEqual(revision.qa_report['group_key'], '1:3')
 
-        page = self.client.get(f'/api/v1/translations/by-entry/{entry.pk}', {'language': 'en'}).json()
+        # imported translations start hidden from readers until a maintainer releases them
+        url = f'/api/v1/translations/by-entry/{entry.pk}'
+        self.assertEqual(self.client.get(url, {'language': 'en'}).json()['items'], [])
+        from apps.reviews.models import TranslationRelease
+        TranslationRelease.objects.create(source=entry.source, language='en', released=True)
+        page = self.client.get(url, {'language': 'en'}).json()
         self.assertEqual([item['text'] for item in page['items']], ['On the third\nayah.'])
 
     def test_imported_translations_reach_the_review_queue(self):

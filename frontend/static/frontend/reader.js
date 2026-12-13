@@ -56,12 +56,15 @@
     return T.api.get('/translations/by-entry/' + entry.id, { language: L.code, limit: 100 }).then(function (page) {
       var items = page.items;
       if (!items.length) {
-        textBox.innerHTML = '<div class="state-note"><h2>Not translated into ' + esc(L.name) + ' yet</h2><p>It is waiting in the queue. Meanwhile, here is the scholar’s Arabic.</p>' +
+        textBox.innerHTML = '<div class="state-note"><h2>Not available in ' + esc(L.name) + ' yet</h2><p>It will appear here once a maintainer has checked or released it. Meanwhile, here is the scholar’s Arabic.</p>' +
           '<div class="tafsir__arabic-text prose" lang="ar" dir="rtl">' + T.arabic(entry.source_html, entry.source_arabic, 'ar-only') + '</div><small>The scholar’s Arabic · ' + esc(src.name) + ' on QUL · never changed by AI</small></div>';
         return;
       }
       /* the translation is markdown: paragraphs, emphasis, lists and [[footnotes]] */
-      textBox.innerHTML = '<div class="tafsir__text prose" lang="' + esc(items[0].language) + '" dir="' + esc(L.direction) + '">' +
+      /* reviewers also get passages readers can't see yet (public: false); say so */
+      var hidden = items.filter(function (t) { return t.public === false; }).length;
+      textBox.innerHTML = (hidden ? '<p class="hidden-note" role="note"><strong>Readers can’t see ' + (hidden === items.length ? 'this' : hidden + ' of ' + items.length + ' parts') + ' yet.</strong> You see it because you review ' + esc(L.name) + '. It shows to readers once a maintainer approves it or releases ' + esc(src.name) + ' in ' + esc(L.name) + '.</p>' : '') +
+        '<div class="tafsir__text prose" lang="' + esc(items[0].language) + '" dir="' + esc(L.direction) + '">' +
         T.markdown(items.map(function (t) { return t.text; }).join('\n\n'), 'tafsir') + '</div>';
       var reviewed = items.every(function (t) { return t.verified; });
       trust.classList.toggle('is-unreviewed', !reviewed);
@@ -197,7 +200,7 @@
   }
   document.addEventListener('click', function (e) { if (!e.target.closest('.menu-wrap')) closeAll(); });
 
-  Promise.all([T.api.get('/quran/surahs/' + s), T.sources(), T.api.languages()]).then(function (r) {
+  Promise.all([T.api.get('/quran/surahs/' + s), T.sources(), T.api.readableLanguages()]).then(function (r) {
     surah = r[0]; sources = r[1]; langs = r[2];
     if (a > surah.ayah_count) { location.replace('not-found.html'); return; }
     if (!langs.length) langs = [{ code: 'en', name: 'English', native_name: 'English', direction: 'ltr' }];

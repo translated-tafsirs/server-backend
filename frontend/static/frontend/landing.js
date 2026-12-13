@@ -35,16 +35,19 @@
       hold: function () { heldUntil = Date.now() + 10000; wait(gap()); }
     };
   };
-  /* The scrolling languages strip, from the site's language list. The list is repeated
-     three times and slides by one copy, so it loops without a gap on wide screens. */
+  /* The scrolling languages strip, from the languages readers can read. The list is
+     repeated enough times to fill a wide screen twice over and slides by one copy, so it
+     loops without a gap however few languages there are. */
   var strip = function (ls) {
     var track = document.querySelector('.section--langs .track'), list = document.querySelector('[data-lang-list]');
     if (!track) return;
     var one = ls.map(function (l) {
       return '<div class="lang-item"><b lang="' + TT.esc(l.code) + '">' + TT.esc(l.native_name) + '</b><span>' + TT.esc(l.name) + '</span></div>';
     }).join('');
-    track.innerHTML = one + one + one;
+    var copies = Math.max(3, Math.ceil(2600 / (ls.length * 220)) + 1);
+    track.innerHTML = new Array(copies + 1).join(one);
     track.style.setProperty('--n', ls.length);
+    track.style.setProperty('--copies', copies);
     if (list) {
       var names = ls.map(function (l) { return l.name; });
       list.textContent = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] + '.' : names.join('') + '.';
@@ -109,7 +112,7 @@
       demoLoop.start();
     };
     if (window.TT && TT.api) {
-      TT.api.languages().then(function (ls) {
+      TT.api.readableLanguages().then(function (ls) {
         if (!ls.length) throw new Error('no languages');
         ls.forEach(function (l) { langs[l.code] = l; });
         tablist.innerHTML = ls.map(function (l) {

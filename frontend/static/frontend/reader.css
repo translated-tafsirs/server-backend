@@ -92,3 +92,6 @@
 .history ol { list-style: none; display: flex; flex-direction: column; gap: 14px; margin-top: 10px; padding-left: 16px; border-left: 2px solid var(--line-ornament); }
 .history li { display: flex; flex-direction: column; font: 400 14px/22px var(--font-ui); }
 .history li time { font-size: 12px; color: var(--text-muted); } .history li b { font-weight: 600; } .history li span { color: var(--text-muted); }
+/* For reviewers: passages readers can't see yet (not released, not approved) */
+.hidden-note { margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; background: var(--bg-muted); border-inline-start: 3px solid var(--status-unreviewed); font: 400 14px/22px var(--font-ui); color: var(--text-primary); }
+.hidden-note strong { font-weight: 600; }

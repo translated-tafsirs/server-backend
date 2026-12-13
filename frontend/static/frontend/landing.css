@@ -140,7 +140,7 @@
 /* Languages carousel */
 .section--langs { background: var(--bg-raised); padding: 88px 0 96px; display: flex; flex-direction: column; align-items: center; gap: 12px; overflow: hidden; }
 .carousel { width: 100%; height: 190px; overflow: hidden; display: flex; align-items: center; }
-/* The track holds the list three times (--n languages each) and slides by one copy. */
+/* The track holds the list --copies times (--n languages each) and slides by one copy. */
 .track { display: flex; width: max-content; animation: slide calc(var(--n, 6) * 8s) linear infinite; }
 .track:hover { animation-play-state: paused; }
 .lang-item { width: 320px; height: 144px; padding: 16px 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
@@ -149,7 +149,7 @@
 .lang-item b[lang="zh"] { font: 400 68px/80px var(--font-sc); letter-spacing: 0; }
 .lang-item b[lang="ja"] { font: 400 68px/80px var(--font-jp); letter-spacing: 0; }
 .lang-item span { font: 500 14px/22px var(--font-ui); color: var(--text-muted); }
-@keyframes slide { to { transform: translateX(calc(-100% / 3)); } }
+@keyframes slide { to { transform: translateX(calc(-100% / var(--copies, 3))); } }
 .soon { font: 400 14px/22px var(--font-ui); color: var(--text-muted); }
 
 /* Take part */
