@@ -8,24 +8,43 @@
 .ayah-row__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .ayah-row__arabic { font: 400 30px/58px var(--font-quran); direction: rtl; text-align: right; color: var(--text-primary); }
 .ayah-row__tr { font: italic 400 16px/26px var(--font-display); color: var(--text-muted); }
-/* Passage recitation (recitation.js): one bar, the current ayah highlighted, each number plays from there */
-.recite { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 4px 0 12px; }
-.recite__toggle { display: inline-flex; align-items: center; gap: 8px; }
-.recite__toggle .icon { width: 16px; height: 16px; fill: currentColor; stroke: currentColor; }
-.recite__status { font: 400 14px/22px var(--font-ui); color: var(--text-muted); }
+/* Passage recitation (recitation.js): one player above the ayat, with a browser player's controls.
+   Row 1: previous, play/pause, next, stop and status. Then a seek bar across the passage, with a
+   mark where each ayah starts. Row 3: time, volume and speed. The current ayah is highlighted;
+   with QUL timings its words light up as they're recited. */
+.recite { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 8px; padding: 14px 16px; background: var(--bg-raised); border: 1px solid var(--border-default); border-radius: 14px; }
+.recite__row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+.recite__row--end { justify-content: space-between; }
+.recite__toggle { display: inline-flex; align-items: center; gap: 8px; min-width: 112px; justify-content: center; }
+.recite .icon { width: 18px; height: 18px; fill: currentColor; stroke: none; flex: none; }
+.recite__btn { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--border-input); border-radius: 50%; background: transparent; color: var(--text-primary); cursor: pointer; }
+.recite__btn:hover { border-color: var(--action-primary); color: var(--action-primary); }
+.recite__btn:focus-visible, .recite input:focus-visible, .recite select:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.recite__status { font: 400 14px/22px var(--font-ui); color: var(--text-muted); margin-inline-start: 4px; }
+.recite__seek { position: relative; height: 24px; display: flex; align-items: center; }
+.recite__seek input { width: 100%; margin: 0; accent-color: var(--action-primary); background: transparent; position: relative; z-index: 1; }
+.recite__marks { position: absolute; inset: 0; pointer-events: none; }
+.recite__marks i { position: absolute; top: 5px; bottom: 5px; width: 2px; margin-left: -1px; background: var(--line-ornament); border-radius: 1px; }
+.recite__time { font: 500 13px/20px var(--font-ui); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.recite__vol { display: inline-flex; align-items: center; gap: 6px; }
+.recite__vol input { width: 96px; accent-color: var(--action-primary); }
+.recite__speed select { height: 36px; padding: 0 10px; border: 1px solid var(--border-input); border-radius: 8px; background: var(--bg-raised); color: var(--text-primary); font: 500 13px var(--font-ui); }
+.recite__vol, .recite__speed { margin-inline-start: auto; }
+.recite__vol + .recite__speed { margin-inline-start: 0; }
+.recite__credit { font: 400 12px/18px var(--font-ui); color: var(--text-muted); margin: 0; }
 button.medallion { background: transparent; padding: 0; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 button.medallion:hover { border-color: var(--action-primary); color: var(--action-primary); }
 button.medallion:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 .ayah-row.is-reciting .medallion { background: var(--action-primary); border-color: var(--action-primary); color: var(--text-inverse); }
 .ayah-row.is-reciting .ayah-row__arabic { color: var(--text-strong); }
-@media (prefers-reduced-motion: reduce) { button.medallion { transition: none; } }
-.ayah-recitation { display: flex; align-items: center; gap: 8px; }
-.ayah-recitation audio[hidden], .ayah-recitation__error[hidden] { display: none; }
-.ayah-recitation__toggle svg { width: 20px; height: 20px; }
-.ayah-recitation__toggle:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 3px; }
 .ayah-row__arabic [data-recitation-word].is-recited { color: var(--text-accent); }
 .ayah-row__arabic [data-recitation-word].is-reciting { color: var(--text-accent); background: var(--diff-changed-bg); border-radius: 4px; }
-.ayah-recitation__error { font: 400 13px/20px var(--font-ui); color: var(--text-muted); }
+@media (max-width: 640px) {
+  .recite { padding: 12px; }
+  .recite__vol input { width: 72px; }
+  .recite__status { flex-basis: 100%; margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) { button.medallion { transition: none; } }
 .ayah-credit { font: 400 13px/20px var(--font-ui); color: var(--text-muted); margin-top: 0; }
 
 .tafsir { display: flex; flex-direction: column; gap: 12px; }

@@ -118,6 +118,33 @@ def qul_index():
         return {}
 
 
+SOURCES = {
+    'qul': ('QUL', 'https://qul.tarteel.ai/resources/recitation/mishari-rashid-al-afasy-ayah-by-ayah'),
+    'alquran_cloud': (PROVIDER, PROVIDER_URL),
+}
+
+
+def passage(surah, from_ayah, to_ayah):
+    """The reader's passage player: one file per ayah with its word timings (QUL
+    export when installed, else the CDN with none), and a credit per source used."""
+    ayahs = []
+    for ayah in range(from_ayah, to_ayah + 1):
+        key = f'{surah}:{ayah}'
+        row = recitation_data(key)
+        if row['audio_url']:
+            ayahs.append({'verse_key': key, 'url': row['audio_url'],
+                          'segments': row['audio_segments'], 'source': row['audio_source']})
+    used = []
+    for a in ayahs:
+        if a['source'] not in used:
+            used.append(a['source'])
+    return {
+        'reciter': RECITER,
+        'credits': [{'name': SOURCES[s][0], 'url': SOURCES[s][1]} for s in used if s in SOURCES],
+        'ayahs': ayahs,
+    }
+
+
 def recitation_data(verse_key):
     """Keep the source URL and its timings together; fallback is audio only."""
     row = qul_index().get(verse_key)
