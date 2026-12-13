@@ -13,6 +13,10 @@ class TafsirSourceSchema(Schema):
     author: str
     language: str
     source_url: str
+    # Languages this tafsir can be read in by the person asking: those with a
+    # released or approved passage, plus the reviewer's own languages that have
+    # any translation. The Arabic original is always readable and not listed.
+    languages: list[str] = []
 
 
 class TafsirEntrySchema(Schema):
@@ -42,6 +46,9 @@ class TafsirPassageSchema(Schema):
     group_key: str
     ayah_keys: list[str]
     blank: bool
+    # With ?language=: whether this passage has a translation the person asking
+    # can read in it (see TafsirSourceSchema.languages). None without it.
+    available: bool | None = None
 
     @staticmethod
     def resolve_ayah_keys(obj):
@@ -49,6 +56,10 @@ class TafsirPassageSchema(Schema):
             link.ayah.verse_key
             for link in obj.ayah_links.all()
         ]
+
+    @staticmethod
+    def resolve_available(obj):
+        return getattr(obj, "available", None)
 
     @staticmethod
     def resolve_blank(obj):
