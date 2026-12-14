@@ -5,7 +5,10 @@ from django.shortcuts import render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET
 
+from django.conf import settings
+
 from .pages import PAGES
+from .video import youtube_id
 
 
 @require_GET
@@ -20,7 +23,11 @@ def page(request, name="index"):
     return render(
         request,
         "frontend/base.html",
-        {**meta, "body": f"frontend/pages/{name}.html"},
+        {
+            **meta,
+            "body": f"frontend/pages/{name}.html",
+            "video_id": youtube_id(settings.ABOUT_VIDEO_URL) if name == "about" else None,
+        },
         status=status,
     )
 

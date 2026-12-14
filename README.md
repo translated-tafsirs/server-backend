@@ -198,6 +198,7 @@ Settings are read from environment variables, loaded from `.env` at the reposito
 | `QF_API_URL` | no | `https://apis.quran.foundation` | Content API host |
 | `QF_CONTENT_SCOPE` | no | empty | Empty tries `content`, then the granular scopes `content.quran.read content.translations.read content.audio.read`, then the same without audio. If you set it, include `content.audio.read`, or recitations get no word timings |
 | `QF_CACHE_SECONDS` | no | `86400` | How long Content API responses and resource lists are cached |
+| `ABOUT_VIDEO_URL` | no | empty | The About page's video: a YouTube link (`watch?v=`, `youtu.be/`, `/embed/`, `/shorts/`, `/live/`) or the bare video ID. Embedded from `youtube-nocookie.com`, captions on, no autoplay. Empty or not a YouTube video: the page shows its placeholder |
 
 `ALLOWED_HOSTS` is a comma-separated list of extra hosts. `localhost` and `127.0.0.1` are always allowed.
 
