@@ -164,11 +164,13 @@ To remove it: unset `JUDGE_LOGIN`, deactivate the judges' accounts, and delete `
 
 - **Translations.** Deleting a translation also deletes its revisions, reviewer reports and maintainer decisions. To remove a whole import, filter **Reviews › Translations** by language and tafsir, tick the box at the top, choose "Select all", then pick "Delete selected translations". The confirmation page lists how many of each kind of record will go.
 - **Tafsir sources and entries.** Deleting one also deletes its entries, segments and their translations, with the same confirmation. Surahs and ayahs stay.
+- **Versions.** Any version after the AI draft (version 2 on) can be deleted under **Reviews › Translation revisions**, singly or by selecting several. It goes with its maintainer decision, the reports about it, and the suggested fix that proposed it. The versions after it move down a number (the review pages need versions to run 1, 2, 3…); the confirmation page says which. A suggestion on the deleted version that proposed a later, kept version moves to the version before. Version 1 goes only with its translation.
 - **Single records.**
-  - A reviewer report can be deleted on its own.
+  - A reviewer report can be deleted on its own. A suggested fix (a report with a proposed version) goes with the version it proposed, as above.
   - Deleting a maintainer decision undoes it: that version goes back to waiting for review.
   - Deleting a reviewer profile removes the person's reviewer role and languages, but keeps their account.
-- **Read-only.** Revisions and segments can be viewed but not edited or deleted on their own. Review history changes only through the review pages.
+  - A translation release can be deleted: that tafsir in that language is hidden again, except for approved passages.
+- **Read-only.** Revisions and segments can be viewed but not edited, and segments can't be deleted on their own. Review history otherwise changes only through the review pages.
 
 ---
 

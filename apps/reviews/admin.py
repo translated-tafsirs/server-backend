@@ -5,11 +5,13 @@ pages, so these pages are read-only. What the admin can do is delete:
 
 - a translation, with its revisions, reports and decisions, singly or in
   bulk (filter by tafsir and language, select all, delete);
-- a single reviewer report;
-- a single maintainer decision, which puts its revision back to pending.
+- a version after the AI draft (version 2 on), with its reports, decision and
+  the suggested fix that proposed it; the later versions move down a number;
+- a reviewer report; a suggested fix goes with the version it proposed;
+- a maintainer decision, which puts its revision back to pending.
 """
 
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.utils import timezone
 from django.db.models import OuterRef, Subquery
 from django.urls import reverse
@@ -20,7 +22,14 @@ from .admin_tools import (
     ReadOnlyAdmin,
     ReadOnlyInline,
 )
-from .deletion import delete_decisions, translation_plan
+from .deletion import (
+    delete_decisions,
+    delete_reports,
+    delete_revisions,
+    renumbered,
+    revision_plan,
+    translation_plan,
+)
 from .models import (
     TranslationRelease,
     Review,
@@ -37,6 +46,17 @@ def admin_link(obj, label=None):
         args=[obj.pk],
     )
     return format_html('<a href="{}">{}</a>', url, label or obj)
+
+
+def renumber_lines(revision_ids):
+    """For a confirmation page: how each translation's later versions move."""
+    moves = renumbered(revision_ids)
+    names = Translation.objects.select_related("segment").in_bulk(list(moves))
+    return [
+        f"Renumbered in {names[t]}: "
+        + ", ".join(f"v{old} becomes v{new}" for old, new in changes)
+        for t, changes in moves.items()
+    ]
 
 
 class LatestStatusFilter(admin.SimpleListFilter):
@@ -199,7 +219,11 @@ class TranslationAdmin(CascadeDeleteMixin, ReadOnlyAdmin):
 
 
 @admin.register(TranslationRevision)
-class TranslationRevisionAdmin(ReadOnlyAdmin):
+class TranslationRevisionAdmin(CascadeDeleteMixin, ReadOnlyAdmin):
+    """Versions are read-only, but a version after the AI draft can be
+    deleted, with its reports, decision and the suggested fix that proposed
+    it. The versions after it move down a number, so the history stays
+    1, 2, 3… (see deletion.delete_revisions)."""
 
     list_display = (
         "translation",
@@ -226,13 +250,49 @@ class TranslationRevisionAdmin(ReadOnlyAdmin):
     )
     fields = readonly_fields
 
-    # a revision goes with its translation: delete the translation instead
+    # version 1 (the AI draft) goes only with its translation
     def has_delete_permission(self, request, obj=None):
-        return False
+        if obj is not None and obj.version == 1:
+            return False
+        return super().has_delete_permission(request, obj)
+
+    def delete_plan(self, ids):
+        return revision_plan(ids)
+
+    def get_deleted_objects(self, objs, request):
+        objs = list(objs)
+        listed, model_count, perms_needed, protected = super().get_deleted_objects(objs, request)
+        firsts = [str(r) for r in objs if r.version == 1]
+        if firsts:
+            # the action's confirmation page lists them as protected: nothing is deleted
+            return listed, model_count, perms_needed, [
+                f"{name}: version 1 goes only with its translation" for name in firsts
+            ]
+        listed.extend(renumber_lines([o.pk for o in objs]))
+        return listed, model_count, perms_needed, protected
+
+    def delete_model(self, request, obj):
+        self._delete(request, [obj.pk])
+
+    def delete_queryset(self, request, queryset):
+        self._delete(request, list(queryset.values_list("pk", flat=True)))
+
+    def _delete(self, request, ids):
+        counts = delete_revisions(ids)
+        summary = ", ".join(
+            f"{n} {model._meta.verbose_name_plural if n != 1 else model._meta.verbose_name}"
+            for model, n in counts.items()
+        )
+        if summary:
+            self.message_user(
+                request,
+                f"Deleted {summary}. Later versions were renumbered.",
+                messages.SUCCESS,
+            )
 
 
 @admin.register(ReviewerReport)
-class ReviewerReportAdmin(ReadOnlyAdmin):
+class ReviewerReportAdmin(CascadeDeleteMixin, ReadOnlyAdmin):
 
     list_display = (
         "__str__",
@@ -270,6 +330,37 @@ class ReviewerReportAdmin(ReadOnlyAdmin):
     @admin.display(description="translation")
     def translation_link(self, obj):
         return admin_link(obj.revision.translation)
+
+    # a suggested fix goes with the version it proposed
+    def delete_plan(self, ids):
+        reports = ReviewerReport.objects.filter(pk__in=list(ids))
+        proposed = list(
+            reports.filter(proposed_revision__isnull=False)
+            .values_list("proposed_revision_id", flat=True)
+        )
+        plan = revision_plan(proposed) if proposed else []
+        plain = reports.filter(proposed_revision__isnull=True)
+        return plan + [(ReviewerReport, plain)]
+
+    def get_deleted_objects(self, objs, request):
+        objs = list(objs)
+        listed, model_count, perms_needed, protected = super().get_deleted_objects(objs, request)
+        proposed = [o.proposed_revision_id for o in objs if o.proposed_revision_id]
+        if proposed:
+            listed.extend(renumber_lines(proposed))
+        return listed, model_count, perms_needed, protected
+
+    def delete_model(self, request, obj):
+        delete_reports([obj.pk])
+
+    def delete_queryset(self, request, queryset):
+        counts = delete_reports(queryset.values_list("pk", flat=True))
+        summary = ", ".join(
+            f"{n} {model._meta.verbose_name_plural if n != 1 else model._meta.verbose_name}"
+            for model, n in counts.items()
+        )
+        if summary:
+            self.message_user(request, f"Deleted {summary}.", messages.SUCCESS)
 
 
 @admin.register(Review)
