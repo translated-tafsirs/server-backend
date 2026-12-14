@@ -241,6 +241,10 @@ QF_CONTENT_SCOPE = os.getenv("QF_CONTENT_SCOPE", "")
 # Quran Foundation recitation for the reader's player: its ayah-by-ayah audio comes with word
 # timings, so words light up as they're recited. 7 is Mishary Rashid Alafasy (Murattal).
 QF_RECITATION_ID = int(os.getenv("QF_RECITATION_ID", "7"))
+
+# The About page's video: a YouTube link or video ID (frontend/video.py).
+# Empty or not a YouTube video: the page keeps its placeholder.
+ABOUT_VIDEO_URL = os.getenv("ABOUT_VIDEO_URL", "").strip()
 QF_AUDIO_BASE = os.getenv("QF_AUDIO_BASE", "https://verses.quran.foundation/").rstrip("/") + "/"
 
 # Seconds to cache Content API responses (Quran text rarely changes).

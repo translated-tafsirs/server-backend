@@ -130,3 +130,57 @@ class AppIconTests(TestCase):
                 self.assertEqual(head[:8], b"\x89PNG\r\n\x1a\n")
                 self.assertEqual(struct.unpack(">II", head[16:24]), (size, size))
         self.assertIsNotNone(finders.find("frontend/icons/app-icon.svg"))
+
+
+class AboutVideoTests(TestCase):
+    """ABOUT_VIDEO_URL puts a YouTube video on the About page (frontend/video.py)."""
+
+    def test_youtube_links_give_the_video_id(self):
+        from .video import youtube_id
+
+        for value in (
+            "dQw4w9WgXcQ",
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://youtube.com/watch?feature=share&v=dQw4w9WgXcQ&t=10s",
+            "https://m.youtube.com/watch?v=dQw4w9WgXcQ",
+            "youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://youtu.be/dQw4w9WgXcQ?si=abc",
+            "https://www.youtube.com/embed/dQw4w9WgXcQ",
+            "https://www.youtube.com/shorts/dQw4w9WgXcQ",
+            "https://www.youtube.com/live/dQw4w9WgXcQ?feature=share",
+            "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ",
+            "  https://youtu.be/dQw4w9WgXcQ  ",
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(youtube_id(value), "dQw4w9WgXcQ")
+
+    def test_anything_else_gives_none(self):
+        from .video import youtube_id
+
+        for value in (
+            "", None, "not a video", "https://vimeo.com/123456789",
+            "https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ",
+            "https://www.youtube.com/watch?v=short",
+            "https://www.youtube.com/channel/UCabcdefghijk",
+            'dQw4w9WgXc"', "javascript:alert(1)//youtu.be/dQw4w9WgXcQ",
+        ):
+            with self.subTest(value=value):
+                self.assertIsNone(youtube_id(value))
+
+    def test_about_page_embeds_the_video(self):
+        from django.test import override_settings
+
+        with override_settings(ABOUT_VIDEO_URL="https://youtu.be/dQw4w9WgXcQ"):
+            response = self.client.get("/about.html")
+        self.assertContains(response, 'src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?cc_load_policy=1&amp;rel=0"')
+        self.assertContains(response, 'referrerpolicy="strict-origin-when-cross-origin"')
+        self.assertNotContains(response, "video__play")
+
+    def test_without_a_video_the_placeholder_stays(self):
+        from django.test import override_settings
+
+        for value in ("", "https://vimeo.com/123"):
+            with self.subTest(value=value), override_settings(ABOUT_VIDEO_URL=value):
+                response = self.client.get("/about.html")
+                self.assertContains(response, "video__play")
+                self.assertNotContains(response, "<iframe")
